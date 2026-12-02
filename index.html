@@ -476,13 +476,8 @@
                     </div>
 
                     <div>
-                        <label for="input-nokk" class="block text-xs font-bold text-slate-700 mb-1">No. KK <span class="font-semibold text-slate-500">(16 digit, opsional)</span></label>
-                        <input type="text" id="input-nokk" inputmode="numeric" maxlength="20" oninput="this.value=this.value.replace(/\D/g,'').slice(0,20)" class="w-full px-3.5 py-2 text-sm font-semibold rounded-xl border border-denim-200 bg-white focus:ring-2 focus:ring-denim-500 focus:outline-none" placeholder="Terisi otomatis saat impor Excel">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Kepala Keluarga *</label>
-                        <input type="text" id="input-kk" maxlength="60" required oninput="updateLivePreview()" class="w-full px-3.5 py-2 text-sm font-semibold uppercase rounded-xl border border-denim-200 bg-white focus:ring-2 focus:ring-denim-500 focus:outline-none" placeholder="Contoh: BUDI SANTOSO">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Kepala Keluarga * <span class="font-semibold text-slate-500">(tampil di kartu; otomatis juga tercatat sebagai anggota pertama)</span></label>
+                        <input type="text" id="input-kk" maxlength="60" required oninput="kkInput();updateLivePreview()" class="w-full px-3.5 py-2 text-sm font-semibold uppercase rounded-xl border border-denim-200 bg-white focus:ring-2 focus:ring-denim-500 focus:outline-none" placeholder="Contoh: BUDI SANTOSO">
                     </div>
 
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -1526,7 +1521,7 @@ window.GPData = window.GPData || (function () {
         function kirimSemua() { if (pKirim) return pKirim; pKirim = kirimProses().then(r => { pKirim = null; return r; }, e => { pKirim = null; throw e; }); return pKirim; }
         async function kirimProses() {
             if (!aktif || !siap() || sedang) return;
-            sedang = true; gambar();
+            sedang = true; gambar(); let sudahTarik = false;
             try {
                 segera();
                 for (let guard = 0; guard < 500 && out.length; guard++) {
@@ -1534,18 +1529,23 @@ window.GPData = window.GPData || (function () {
                     for (const o of out) { const b = (o.v ? o.v.length : 0) + 120; if (batch.length && (batch.length >= C.batchOp || byte + b > C.batchByte)) break; batch.push(o); byte += b; }
                     batch.forEach(o => { inflight[o.o] = 1; });
                     let r;
-                    try { r = await panggil('push', {ops: batch.map(o => ({opId: o.o, kunci: o.k, aksi: o.a, id: o.a === 'doc' ? undefined : o.i, baseRev: o.b || 0, nilai: o.v ? JSON.parse(o.v) : null}))}); }
+                    const badan = {ops: batch.map(o => ({opId: o.o, kunci: o.k, aksi: o.a, id: o.a === 'doc' ? undefined : o.i, baseRev: o.b || 0, nilai: o.v ? JSON.parse(o.v) : null}))};
+                    if (batch.length === out.length) { const sg = cekSaring(); badan.tarik = {since, limit: LIMIT_TARIK, saring: sg}; }   // kiriman terakhir: minta data terbaru sekaligus (hemat satu permintaan)
+                    try { r = await panggil('push', badan); }
                     catch (e) { batch.forEach(o => { delete inflight[o.o]; }); if (e.jaringan) gagalJaringan(); else galat = 'Galat tak terduga'; return; }
                     batch.forEach(o => { delete inflight[o.o]; });
                     if (!r.ok) { if (authGagal(r)) return; galat = r.pesan || 'Server menolak permintaan'; backoff = Math.min(300000, (backoff || 5000) * 2); timerK = setTimeout(() => { timerK = null; kirimSemua(); }, backoff); return; }
                     hasilPush(batch, r.hasil || []); berhasil();
+                    const rt = r.tarik;
+                    if (rt && rt.ok) { gabung(rt.ubah || []); if (rt.rev > since) { since = rt.rev; mSet('since', since); } sudahTarik = !rt.lagi; } else sudahTarik = false;
                 }
                 if (logq.length) {
                     const n = logq.length;
                     try { const r = await panggil('log', {entri: logq.slice(0, 50)}); if (r.ok) { logq = logq.slice(Math.min(n, 50)); mSet('logq', logq); } else if (authGagal(r)) return; } catch (e) { if (e.jaringan) gagalJaringan(); }
                 }
             } finally { sedang = false; gambar(); }
-            if (aktif && siap() && !offline) { try { await tarik(); } catch (e) {} }
+            if (aktif && siap() && !offline) { if (!sudahTarik) { try { await tarik(); } catch (e) {} } return true; }
+            return false;
         }
 
         function hasilPush(batch, hasil) {
@@ -1578,20 +1578,30 @@ window.GPData = window.GPData || (function () {
             if (C.jendelaHari > 0) s.tglMin = new Date(Date.now() - C.jendelaHari * 86400000).toISOString().slice(0, 10);
             return Object.keys(s).length ? s : undefined;
         }
+        const LIMIT_TARIK = 1000, TERAPKAN_PER = 2000;
+        function cekSaring() {   // saring berubah -> mulai tarik dari awal
+            const sg = buatSaring(), sgs = JSON.stringify(C.saring || {}) + '|' + (C.jendelaHari || 0);
+            if (sgs !== ssig) { since = 0; ssig = sgs; mSet('ssig', ssig); mSet('since', 0); }
+            return sg;
+        }
         let pTarik = null;
         function tarik() { if (pTarik) return pTarik; pTarik = tarikProses().then(r => { pTarik = null; return r; }, e => { pTarik = null; throw e; }); return pTarik; }
         async function tarikProses() {
             if (!aktif || !siap()) return;
-            const sg = buatSaring(), sgs = JSON.stringify(C.saring || {}) + '|' + (C.jendelaHari || 0);
-            if (sgs !== ssig) { since = 0; ssig = sgs; mSet('ssig', ssig); mSet('since', 0); }
+            const sg = cekSaring();
+            // Halaman dikumpulkan dulu lalu diterapkan sekaligus (menulis ulang penyimpanan perangkat per halaman itu lambat);
+            // 'since' baru maju setelah halaman benar-benar diterapkan.
+            let kursor = since, kumpul = [];
+            const terapkan = () => { if (!kumpul.length && kursor === since) return; gabung(kumpul); kumpul = []; if (kursor > since) { since = kursor; mSet('since', since); } };
             for (let guard = 0; guard < 400; guard++) {
                 let r;
-                try { r = await panggil('pull', {since, limit: 500, saring: sg}); } catch (e) { if (e.jaringan) gagalJaringan(); gambar(); return; }
-                if (!r.ok) { if (!authGagal(r)) galat = r.pesan || 'Gagal menarik data'; gambar(); return; }
-                gabung(r.ubah || []); since = r.rev; mSet('since', since); berhasil();
+                try { r = await panggil('pull', {since: kursor, limit: LIMIT_TARIK, saring: sg}); } catch (e) { terapkan(); if (e.jaringan) gagalJaringan(); gambar(); return; }
+                if (!r.ok) { terapkan(); if (!authGagal(r)) galat = r.pesan || 'Gagal menarik data'; gambar(); return; }
+                (r.ubah || []).forEach(u => kumpul.push(u)); kursor = r.rev; berhasil();
+                if (!r.lagi || kumpul.length >= TERAPKAN_PER) terapkan();
                 if (!r.lagi) break;
             }
-            gambar();
+            terapkan(); gambar();
         }
         function gabung(ubah) {
             const per = {}; ubah.forEach(u => { const key = u.dok ? u.k : u.k; if (JENIS[key] && (C.baca.length === 0 || C.baca.indexOf(key) >= 0)) (per[key] = per[key] || []).push(u); });
@@ -1634,7 +1644,7 @@ window.GPData = window.GPData || (function () {
         // ---------- kontrol ----------
         async function sekarang() {
             if (!aktif || !siap()) { gambar(); return status(); }
-            offline = false; galat = ''; segera(); await kirimSemua(); if (!out.length) { try { await tarik(); } catch (e) {} } gambar(); return status();
+            offline = false; galat = ''; segera(); const sudah = await kirimSemua(); if (!out.length && !sudah && !offline) { try { await tarik(); } catch (e) {} } gambar(); return status();
         }
         function mulaiPeriodik() {
             if (timerP || typeof document === 'undefined') return;
@@ -1661,8 +1671,9 @@ window.GPData = window.GPData || (function () {
         }
         function masuk(token, info, kedaluwarsa) { auth = {token, info: info || null, kedaluwarsa: kedaluwarsa || 0}; mSet('auth', auth); galat = ''; gambar(); if (aktif) sekarang(); }
         function keluar() { auth = null; mSet('auth', null); mSet('since', 0); since = 0; gambar(); }
-        async function login(aksi, body) {
+        async function login(aksi, body, sebelum) {
             const r = await panggil(aksi, body);
+            if (r && r.ok && r.token && typeof sebelum === 'function') { try { sebelum(r); } catch (e) {} }   // mis. pasang saring posyandu SEBELUM unduhan pertama
             if (r && r.ok && r.token) masuk(r.token, r.akun || {kk: r.kk}, r.kedaluwarsa);
             return r;
         }
@@ -1735,6 +1746,9 @@ window.GPServer = window.GPServer || (function () {
         if (saringAkun) {   // muat ulang halaman: batasi unduhan sesuai posyandu bertugas akun (supaya penyimpanan perangkat tidak penuh)
             const a = SY().akun(); if (a && Array.isArray(a.posyandu) && a.posyandu.length) ubahKonfig({ saring: { posyandu: a.posyandu } });
         }
+        // Pemanasan: server Google "tidur" bila lama tak dipakai (permintaan pertama bisa belasan detik). Satu ping ringan saat halaman dibuka
+        // (belum masuk) membangunkannya selagi petugas mengetik ID dan sandi.
+        try { if (!SY().siap()) SY().panggil('ping', {}).catch(function () {}); } catch (e) {}
         return true;
     }
     function ubahKonfig(extra) { if (!aktif() || !SY()) return; OPT = Object.assign({}, OPT, extra || {}); SY().config(Object.assign({ url: url() }, OPT)); }
@@ -1758,10 +1772,10 @@ window.GPServer = window.GPServer || (function () {
     async function masukStaf(id, sandi, opsi) {
         opsi = opsi || {};
         if (!aktif()) return { ok: false, pesan: 'Alamat server belum diatur.' };
-        let r; try { r = await SY().login('login', { id: String(id || '').trim(), sandi: String(sandi || ''), web: W }); }
+        const pasangSaring = rr => { if (opsi.saring && rr.akun) { const p = (rr.akun.posyandu || []); if (p.length) ubahKonfig({ saring: { posyandu: p } }); else ubahKonfig({ saring: null }); } };
+        let r; try { r = await SY().login('login', { id: String(id || '').trim(), sandi: String(sandi || ''), web: W }, pasangSaring); }
         catch (e) { return { ok: false, kode: 'JARINGAN', pesan: JARINGAN + ' Masuk membutuhkan internet.' }; }
         if (!r || !r.ok) return gagal(r);
-        if (opsi.saring && r.akun) { const p = (r.akun.posyandu || []); if (p.length) ubahKonfig({ saring: { posyandu: p } }); else ubahKonfig({ saring: null }); }
         tandai(opsi.tanda === 'lokal' ? 'lokal' : 'tab', true);
         await tungguSinkron(opsi.tunggu || 30000);
         return { ok: true, akun: r.akun };
@@ -2242,7 +2256,6 @@ try { GPServer.init({"tulis": ["warga", "kunjungan", "usulan"], "baca": ["warga"
             formRecId = record.id;
             document.getElementById("input-id").value = record.id;
             document.getElementById("input-kk").value = record.kk;
-            document.getElementById("input-nokk").value = record.noKK || "";
             document.getElementById("input-dusun").value = record.dusun;
             document.getElementById("input-rw").value = record.rw;
             document.getElementById("input-rt").value = record.rt;
@@ -2282,7 +2295,7 @@ try { GPServer.init({"tulis": ["warga", "kunjungan", "usulan"], "baca": ["warga"
             editingId = null; formRecId = null;
             document.getElementById("edit-mode-banner").classList.add("hidden");
             document.getElementById("btn-submit-text").textContent = "Simpan ke Database & Siapkan Cetak";
-            ["input-id", "input-kk", "input-nokk", "input-dusun", "input-rw", "input-rt"].forEach(i => document.getElementById(i).value = "");
+            ["input-id", "input-kk", "input-dusun", "input-rw", "input-rt"].forEach(i => document.getElementById(i).value = "");
             renderPos(null, true);
             document.getElementById("members-container").innerHTML = "";
             addMemberRow("", "Kepala Keluarga", "");
@@ -3122,7 +3135,6 @@ function normRecord(r) {
     if (rec.arsip) rec.arsipTgl = cleanTxt(r.arsipTgl, 10);
     if (r.idLama) rec.idLama = cleanId(r.idLama);
     if ((r.aidSeq | 0) > 0) rec.aidSeq = r.aidSeq | 0;
-    const nk = String(r.noKK == null ? "" : r.noKK).replace(/\D/g, "").slice(0, 20); if (nk) rec.noKK = nk;
     return rec;
 }
 function toStore(r) {
@@ -3131,7 +3143,6 @@ function toStore(r) {
             if (m.kategoriLama) a.kategoriLama = m.kategoriLama; if (m.arsip) { a.arsip = true; a.arsipTgl = m.arsipTgl || ""; } if (m.aid) a.aid = m.aid; if (m.tmpLahir) a.tmpLahir = m.tmpLahir; return a; }) };
     if (!(window.GPServer && GPServer.aktif())) o.pin = r.pin;   // mode server: PIN tidak pernah disimpan di perangkat
     if (r.aidSeq) o.aidSeq = r.aidSeq;
-    if (r.noKK) o.noKK = r.noKK;
     if (r.arsipTgl) o.arsipTgl = r.arsipTgl; if (r.idLama) o.idLama = r.idLama; if (r.pinPerluReset) o.pinPerluReset = true;
     return o;
 }
@@ -3209,10 +3220,23 @@ function aidCap(W, K) {
     });
     return berubah;
 }
+/* Data lama: kepala keluarga harus tercatat sebagai anggota (status Kepala Keluarga), dan No KK tidak disimpan */
+function kepalaTetapkan(w) {
+    if (!w || !Array.isArray(w.anggota)) return false;
+    let ub = false; if (Object.prototype.hasOwnProperty.call(w, "noKK")) { delete w.noKK; ub = true; }
+    const aktif = w.anggota.filter(a => a && typeof a === "object" && !a.arsip && cleanTxt(a.nama, 60)), isKK = a => String(a.hubungan || "").trim().toLowerCase() === "kepala keluarga";
+    const kk = aktif.find(isKK);
+    if (kk) { if (!cleanTxt(w.kk, 60)) { w.kk = cleanTxt(kk.nama, 60).toUpperCase(); ub = true; } return ub; }
+    const nm = cleanTxt(w.kk, 60).toUpperCase(); if (!nm) return ub;
+    const sama = aktif.find(a => cleanTxt(a.nama, 60).toUpperCase() === nm);
+    if (sama) sama.hubungan = "Kepala Keluarga";
+    else w.anggota.unshift({ nama: nm, hubungan: "Kepala Keluarga", kategori: "", kategoriManual: false, tglLahir: "", jk: "", namaOrtu: "" });
+    return true;
+}
 function aidPastikan() {
     const W = GPData.get("warga", null); if (!Array.isArray(W)) return false;
     const K0 = GPData.get("kunjungan", []), K = Array.isArray(K0) ? K0 : [], by = aidRiwayatKeluarga(W, K); let wb = false;
-    W.forEach(w => { if (w && Array.isArray(w.anggota) && aidTetapkan(w, by[w.id] || [])) wb = true; });
+    W.forEach(w => { if (w && Array.isArray(w.anggota)) { if (kepalaTetapkan(w)) wb = true; if (aidTetapkan(w, by[w.id] || [])) wb = true; } });
     const kb = aidCap(W, K);
     wargaSaving = true; try { if (wb) GPData.set("warga", W); if (kb) GPData.set("kunjungan", K); } finally { wargaSaving = false; }
     return wb;
@@ -3315,12 +3339,21 @@ function addMemberRow(name = "", relation, category = "", ex = {}) {
     row.querySelector(".m-del").onclick = () => { row.remove(); renumberAnak(); refreshMemberAuto(); };
     $("members-container").appendChild(row); renumberAnak(); refreshMemberAuto(); lucide.createIcons();
 }
+/* Kepala keluarga = anggota berstatus "Kepala Keluarga" (tepat satu). Nama di kolom atas dan di baris kepala selalu sama. */
+const kepalaRow = () => [...document.querySelectorAll(".member-row")].find(r => r.querySelector(".m-rel").value === REL_KK) || null;
+function kkInput() { const r = kepalaRow(); if (r) { r.querySelector(".m-name").value = $("input-kk").value; refreshMemberAuto(); } }
+function kepalaDariBaris(row) {
+    if (!row || row.querySelector(".m-rel").value !== REL_KK) return;
+    const n = row.querySelector(".m-name").value; if ($("input-kk").value !== n) { $("input-kk").value = n; updateLivePreview(); }
+}
+document.addEventListener("input", e => { if (e.target.classList && e.target.classList.contains("m-name")) kepalaDariBaris(e.target.closest(".member-row")); });
+document.addEventListener("change", e => { if (e.target.classList && e.target.classList.contains("m-rel")) { const row = e.target.closest(".member-row"); if (e.target.value === REL_KK) { if (!row.querySelector(".m-name").value && $("input-kk").value) row.querySelector(".m-name").value = $("input-kk").value; kepalaDariBaris(row); } refreshMemberAuto(); } });
 function memberRowsInfo() {
     return [...document.querySelectorAll(".member-row")].map(row => ({ row, name: cleanTxt(row.querySelector(".m-name").value, 60).toUpperCase(), rel: row.querySelector(".m-rel").value }));
 }
 /* Nama orang tua otomatis (hanya untuk "Anak"): Kepala Keluarga + Istri di keluarga yang sama */
 function autoOrtuNames(rows) {
-    const p = rows.filter(x => x.name && /^(kepala keluarga|istri)$/i.test(x.rel));
+    const p = rows.filter(x => x.name && /^(kepala keluarga|istri|suami)$/i.test(x.rel));
     return [...new Set(p.map(x => x.name))].join(" & ");
 }
 function refreshMemberAuto() {
@@ -3337,7 +3370,7 @@ function refreshMemberAuto() {
     });
 }
 /* ---------- Pilihan status keluarga (dapat ditambah, diubah, dihapus). "Anak" otomatis diberi nomor ke-1, 2, 3 ---------- */
-const REL_KEY = "karta_relations_v1", REL_ANAK = "Anak", REL_DEF = ["Kepala Keluarga", "Istri", "Anak", "Kakek", "Nenek", "Saudara", "Paman", "Bibi"];
+const REL_KEY = "karta_relations_v1", REL_ANAK = "Anak", REL_KK = "Kepala Keluarga", REL_DEF = ["Kepala Keluarga", "Istri", "Suami", "Anak", "Menantu", "Cucu", "Orang Tua", "Mertua", "Famili Lain", "Saudara", "Kakek", "Nenek", "Paman", "Bibi"];
 let RELS = REL_DEF.slice();
 const relBase = v => /^anak(\s*ke-?\s*\d+)?$/i.test(String(v).trim()) ? REL_ANAK : cleanTxt(v, 30);
 function loadRels() {
@@ -3435,7 +3468,15 @@ async function saveKartaData(e) {
         const rn = await GPServer.siapkanId(rw, rt, 1, id => kartaRecords.some(x => x.id === id));
         if (!rn.ok) return showToast("Nomor kartu belum bisa diambil: " + (rn.pesan || "periksa internet") + " Data di form tidak hilang.");
     }
-    const rows = memberRowsInfo(); if (!rows.length) return showToast("Tambahkan minimal satu anggota keluarga.");
+    let rows = memberRowsInfo();
+    if (!rows.some(x => x.rel === REL_KK) && cleanTxt($("input-kk").value, 60)) {   // kepala belum ada di daftar anggota: dibuat otomatis sebagai anggota pertama
+        addMemberRow(cleanTxt($("input-kk").value, 60).toUpperCase(), REL_KK); const c = $("members-container"); c.insertBefore(c.lastElementChild, c.firstElementChild); rows = memberRowsInfo();
+    }
+    if (!rows.length) return showToast("Tambahkan minimal satu anggota keluarga.");
+    const nKep = rows.filter(x => x.rel === REL_KK);
+    if (nKep.length !== 1) return showToast(nKep.length ? "Hanya boleh satu anggota berstatus Kepala Keluarga." : "Isi nama kepala keluarga dan pastikan satu anggota berstatus Kepala Keluarga.");
+    if (!nKep[0].name) return showToast("Nama kepala keluarga wajib diisi.");
+    const kepalaNama = nKep[0].name;
     for (const { row } of rows) {
         const t = row.querySelector(".m-tgl").value;
         if (t && umurBulanDari(t) == null) return showToast("Ada tanggal lahir yang tidak valid atau di masa depan.");
@@ -3466,7 +3507,7 @@ async function saveKartaData(e) {
     else { const c = claimId(rw, rt); if (!c) return showToast(window.GPServer && GPServer.aktif() ? "Nomor kartu belum tersedia. Periksa internet lalu simpan lagi." : "Urutan ID untuk RW/RT ini sudah penuh (9999)."); id = c.id; urut = c.urut; pin = newPin(); baru = true; base = { pinPerluReset: false }; }
     base.aidSeq = seq;
     try { const WS = kartaRecords.map(toStore), K0 = GPData.get("kunjungan", []); if (Array.isArray(K0) && aidCap(WS, K0)) GPData.set("kunjungan", K0); } catch (e) {}   // riwayat dicap dengan nama lama sebelum nama diganti
-    const rec = normRecord(Object.assign(base, { id, urut, pin, noKK: $("input-nokk").value, kk: $("input-kk").value, dusun: $("input-dusun").value, rw, rt, posyandu: $("input-posyandu").value, updatedAt: isoHariIni(), members }));
+    const rec = normRecord(Object.assign(base, { id, urut, pin, kk: kepalaNama,  dusun: $("input-dusun").value, rw, rt, posyandu: $("input-posyandu").value, updatedAt: isoHariIni(), members }));
     if (!rec.kk || !rec.dusun) return showToast("Nama kepala keluarga dan dusun wajib diisi.");
     if (baru) kartaRecords.unshift(rec); else kartaRecords[kartaRecords.findIndex(r => r.id === id)] = rec;
     saveRecordsToStorage(); klog(baru ? "warga_baru" : "warga_ubah", { id, kk: rec.kk });
@@ -3506,7 +3547,7 @@ function dbFilter() { clearTimeout(dbTimer); dbTimer = setTimeout(() => { dbPage
 function dbGo(n) { dbPage = n; renderDatabaseTable(); const t = $("database-tbody"); if (t && t.scrollIntoView) t.closest("table").scrollIntoView({ block: "nearest" }); }
 function renderDatabaseTable() {
     const tb = $("database-tbody"), q = ($("filter-search").value || "").toLowerCase(), qp = $("filter-posyandu").value, qa = ($("filter-alamat").value || "").toLowerCase(), arsip = $("filter-arsip").checked, names = posyanduNames();
-    const list = kartaRecords.filter(r => (arsip || !r.arsip) && (r.id.toLowerCase().includes(q) || r.kk.toLowerCase().includes(q) || (r.idLama || "").toLowerCase().includes(q) || (r.noKK || "").includes(q))
+    const list = kartaRecords.filter(r => (arsip || !r.arsip) && (r.id.toLowerCase().includes(q) || r.kk.toLowerCase().includes(q) || (r.idLama || "").toLowerCase().includes(q))
         && (!qp || (qp === "__stray" ? !names.includes(r.posyandu) : r.posyandu === qp)) && (!qa || `${r.dusun} ${r.rtrw}`.toLowerCase().includes(qa)));
     const aktif = kartaRecords.filter(r => !r.arsip).length, nArsip = kartaRecords.length - aktif;
     const hal = Math.max(1, Math.ceil(list.length / DB_PER)); if (dbPage >= hal) dbPage = hal - 1; if (dbPage < 0) dbPage = 0;
@@ -3868,8 +3909,8 @@ function cetakDataRows(recs) {
     return [head, ...rows];
 }
 function cetakAnggotaRows(recs) {
-    const head = ["ID Kartu", "No KK", "Kepala Keluarga", "Nama", "Hubungan", "JK", "Tempat Lahir", "Tanggal Lahir", "Usia", "Kategori", "Dusun", "RW", "RT", "Posyandu", "Status"], rows = [];
-    recs.forEach(r => r.members.forEach(m => rows.push([r.id, r.noKK || "", r.kk, m.name, m.relation, m.jk || "", m.tmpLahir || "", FMT.tgl(m.tglLahir), umurTeks(m.tglLahir) || "", m.category || "", r.dusun, FMT.rw(r.rw), FMT.rw(r.rt), r.posyandu, r.arsip || m.arsip ? "Arsip" : "Aktif"])));
+    const head = ["ID Kartu", "Kepala Keluarga", "Nama", "Status Keluarga", "JK", "Tempat Lahir", "Tanggal Lahir", "Usia", "Kategori", "Dusun", "RW", "RT", "Posyandu", "Status"], rows = [];
+    recs.forEach(r => r.members.forEach(m => rows.push([r.id, r.kk, m.name, m.relation, m.jk || "", m.tmpLahir || "", FMT.tgl(m.tglLahir), umurTeks(m.tglLahir) || "", m.category || "", r.dusun, FMT.rw(r.rw), FMT.rw(r.rt), r.posyandu, r.arsip || m.arsip ? "Arsip" : "Aktif"])));
     return [head, ...rows];
 }
 function cpCsv(rows) {
@@ -4097,7 +4138,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 </label>
                 <div class="flex flex-wrap items-center gap-2 mt-3 text-[11px] text-slate-500">
                     <button type="button" onclick="impContoh()" class="px-3 py-1.5 rounded-xl border border-denim-200 bg-white font-bold text-denim-800 hover:bg-denim-50">Unduh contoh format (.xlsx)</button>
-                    <span>Urutan kolom bawaan: No KK, Nama, Jenis kelamin (LK/PR), Tempat lahir, Tanggal lahir, RW (001), RT (001), Posyandu (tanpa kata "Posyandu").</span>
+                    <span>Urutan kolom bawaan: No KK, Nama, Jenis kelamin (LK/PR), Tempat lahir, Tanggal lahir, RW (001), RT (001), Posyandu (tanpa kata "Posyandu"). Tambahkan kolom <b>Status Keluarga</b> (Kepala Keluarga, Istri, Anak, Cucu, Menantu, Mertua, Famili Lain, dst.) agar kepala keluarga terbaca otomatis. No KK hanya untuk mengelompokkan anggota satu kartu dan tidak disimpan.</span>
                 </div>
                 <p id="imp-err" class="hidden mt-3 text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
             </div>
@@ -4131,16 +4172,17 @@ document.addEventListener("DOMContentLoaded", () => {
                         <div class="text-[11px] font-extrabold text-slate-600 mb-1">Terbaca sebagai <span class="font-semibold text-slate-500">(contoh dari berkas Anda: tulisan asli → hasil)</span></div>
                         <div id="imp-baca" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
                     </div>
+                    <details id="imp-hub-box" class="hidden rounded-xl border border-amber-200 bg-amber-50"><summary class="px-3 py-2 text-xs font-extrabold text-amber-900 cursor-pointer" id="imp-hub-sum">Status keluarga</summary><div class="px-3 pb-1 text-[11px] text-amber-900">Status yang belum dikenal bisa dipetakan ke status yang ada atau ditambahkan sebagai status baru. Pilihan diingat untuk impor berikutnya.</div><div id="imp-hub" class="grid grid-cols-1 sm:grid-cols-2 gap-2 px-3 pb-3"></div></details>
                     <details id="imp-jk-box" class="hidden rounded-xl border border-amber-200 bg-amber-50"><summary class="px-3 py-2 text-xs font-extrabold text-amber-900 cursor-pointer" id="imp-jk-sum">Nilai jenis kelamin</summary><div id="imp-jk" class="grid grid-cols-1 sm:grid-cols-2 gap-2 px-3 pb-3"></div></details>
                     <p class="text-[11px] text-slate-500">Penulisan hasil di Karta (mis. 02/FEB/1993, RW 01) diatur lewat tombol <button type="button" onclick="fmtBuka()" class="font-bold text-denim-700 underline">Format</button>.</p>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <label class="block"><span class="font-bold text-slate-700">Keluarga yang sudah ada (No KK sama)</span>
+                    <label class="block"><span class="font-bold text-slate-700">Kartu yang sudah ada (dikenali dari nama + tanggal lahir + RT/RW)</span>
                         <select id="imp-mode" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-denim-200 bg-white">
                             <option value="gabung">Gabung: tambah anggota baru, lengkapi yang kosong</option><option value="lewati">Lewati (tidak diubah)</option></select></label>
-                    <label class="block"><span class="font-bold text-slate-700">Kepala keluarga</span>
+                    <label class="block"><span class="font-bold text-slate-700">Kepala keluarga ditentukan dari</span>
                         <select id="imp-kepala" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-denim-200 bg-white">
-                            <option value="1">Baris pertama tiap No KK</option><option value="0">Dari kolom Hubungan (bila ada)</option></select></label>
+                            <option value="auto">Otomatis: kolom Status Keluarga bila ada, jika tidak baris pertama</option><option value="0">Kolom Status Keluarga</option><option value="1">Baris pertama tiap No KK</option></select></label>
                 </div>
                 <label id="imp-demo-box" class="hidden flex items-start gap-2 text-xs rounded-xl border border-amber-200 bg-amber-50 px-3 py-2"><input id="imp-demo" type="checkbox" checked class="mt-0.5 rounded"><span><b>Hapus kartu contoh bawaan Karta</b> (GO0102-0001 BUDI SANTOSO) sebelum impor, supaya tidak tercampur dengan data warga asli. Bisa diurungkan.</span></label>
                 <div id="imp-dusun-box" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3">
@@ -4186,7 +4228,7 @@ document.addEventListener("DOMContentLoaded", () => {
    Pembaca berkas tanpa pustaka (jenis dikenali dari isi): .xlsx/.xlsm/.xltx (ZIP+XML; butuh DecompressionStream), .xlsb, .xls (OLE2 BIFF5/8), .ods/.fods, XML Excel 2003, tabel HTML, CSV/TSV/TXT (UTF-8, UTF-16, Windows-1252). Pemrosesan murni di IMP; langkah menulis di impMulai(). */
 const IMP = (() => {
     const FIELDS = [
-        { k: "nokk", label: "No KK", wajib: true, syn: ["no kk", "nomor kk", "nokk", "no kartu keluarga", "nomor kartu keluarga", "no kartu kel", "kk"] },
+        { k: "nokk", label: "No KK (hanya untuk mengelompokkan, tidak disimpan)", wajib: true, syn: ["no kk", "nomor kk", "nokk", "no kartu keluarga", "nomor kartu keluarga", "no kartu kel", "kk"] },
         { k: "nama", label: "Nama", wajib: true, syn: ["nama", "nama lengkap", "nama warga", "nama penduduk"] },
         { k: "jk", label: "Jenis kelamin", syn: ["jenis kelamin", "jk", "kelamin", "l p", "sex", "gender", "jenis kel"] },
         { k: "tmp", label: "Tempat lahir", syn: ["tempat lahir", "tmp lahir", "tempat", "tpt lahir"] },
@@ -4197,7 +4239,7 @@ const IMP = (() => {
         { k: "dusun", label: "Dusun (opsional)", syn: ["dusun", "dukuh", "padukuhan"] },
         { k: "ttl", label: "Tempat, tgl lahir gabungan (opsional)", syn: ["ttl", "tempat tanggal lahir", "tempat tgl lahir", "tempat dan tanggal lahir", "tempat tanggal lahir ttl"] },
         { k: "rtrw", label: "RT/RW gabungan (opsional)", syn: ["rt rw", "rtrw", "rw rt"] },
-        { k: "hub", label: "Hubungan keluarga (opsional)", syn: ["hubungan", "status hubungan", "shdk", "status dalam keluarga", "hubungan keluarga", "status keluarga"] },
+        { k: "hub", label: "Status keluarga (menentukan kepala keluarga)", syn: ["status keluarga", "status dalam keluarga", "status hubungan dalam keluarga", "status hubungan", "hubungan dalam keluarga", "hubungan keluarga", "hubungan dengan kepala keluarga", "hubungan", "shdk", "hub keluarga", "hub kel", "stat hub kel", "sts keluarga", "status kel"] },
     ];
     const DEF_ORDER = ["nokk", "nama", "jk", "tmp", "tgl", "rw", "rt", "pos"];
     const BLN = { januari: 1, jan: 1, februari: 2, feb: 2, pebruari: 2, maret: 3, mar: 3, april: 4, apr: 4, mei: 5, juni: 6, jun: 6, juli: 7, jul: 7, agustus: 8, agu: 8, ags: 8, agt: 8, september: 9, sep: 9, sept: 9, oktober: 10, okt: 10, november: 11, nov: 11, nopember: 11, desember: 12, des: 12, dec: 12, january: 1, february: 2, march: 3, may: 5, june: 6, july: 7, august: 8, aug: 8, october: 10, oct: 10, december: 12, nop: 11, pebr: 2, peb: 2 };
@@ -4668,9 +4710,37 @@ const IMP = (() => {
     const kapital = t => t.toLowerCase().replace(/(^|[\s\-./'])([a-z])/g, (_, a, b) => a + b.toUpperCase());
     const hurufTempat = (t, mode) => mode === "asli" ? t : mode === "kapital" ? kapital(t) : t.toUpperCase();
     const bentukKolom = s => String(s).replace(/[0-9]/g, "9").replace(/[A-Za-z]/g, "A").replace(/\s+/g, " ").trim();
+
+    /* ---------- Status keluarga: kamus baku + sinonim + pemetaan manual ---------- */
+    const KK_STATUS = "Kepala Keluarga";
+    const STATUS_BAKU = ["Kepala Keluarga", "Istri", "Suami", "Anak", "Menantu", "Cucu", "Orang Tua", "Mertua", "Famili Lain", "Saudara", "Kakek", "Nenek", "Paman", "Bibi", "Pembantu"];
+    const STATUS_SIN = (() => {
+        const m = {}, add = (v, ...ks) => ks.forEach(k => { m[k] = v; });
+        add("Kepala Keluarga", "kepala keluarga", "kepala", "kepala kel", "kepala kk", "kepala rumah tangga", "krt", "kk", "k k", "head", "1");
+        add("Suami", "suami", "2"); add("Istri", "istri", "isteri", "istri ke", "3");
+        add("Anak", "anak", "anak kandung", "anak angkat", "anak tiri", "putra", "putri", "anak laki laki", "anak perempuan", "4");
+        add("Menantu", "menantu", "5"); add("Cucu", "cucu", "cucu kandung", "6");
+        add("Orang Tua", "orang tua", "orangtua", "ortu", "bapak", "ayah", "ibu", "bapak kandung", "ibu kandung", "7");
+        add("Mertua", "mertua", "bapak mertua", "ibu mertua", "8");
+        add("Famili Lain", "famili lain", "famili", "keluarga lain", "lainnya", "lain lain", "lain", "kerabat", "9", "11");
+        add("Pembantu", "pembantu", "asisten rumah tangga", "art", "10");
+        add("Saudara", "saudara", "kakak", "adik", "saudara kandung", "kakak kandung", "adik kandung");
+        add("Kakek", "kakek"); add("Nenek", "nenek"); add("Paman", "paman", "om"); add("Bibi", "bibi", "tante");
+        return m;
+    })();
+    /* hasil: teks status baku | "" (kosong) | null (tidak dikenal). alias buatan pengguna didahulukan */
+    function statusBaku(raw, op) {
+        const t = norm(raw); if (!t) return "";
+        const al = (op && op.statusMap) || {}; if (Object.prototype.hasOwnProperty.call(al, t) && al[t]) return al[t];
+        if (/^anak ke ?\d+$/.test(t)) return "Anak";
+        const m = /^(istri|isteri|suami) ke ?\d+$/.exec(t); if (m) return m[1] === "suami" ? "Suami" : "Istri";
+        if (Object.prototype.hasOwnProperty.call(STATUS_SIN, t)) return STATUS_SIN[t];
+        const dft = (op && op.statusDaftar) || []; const d = dft.find(x => norm(x) === t); if (d) return d;
+        return null;
+    }
     function opsiBaku(o) {
         if (typeof o === "string") o = { tgl: o }; o = o || {};
-        return { tgl: kodeUrut(o.tgl || "auto"), pivot: o.pivot == null || o.pivot === "" || isNaN(+o.pivot) ? null : Math.max(0, Math.min(99, +o.pivot)), jkMap: o.jkMap || {}, hurufTmp: ["besar", "kapital", "asli"].includes(o.hurufTmp) ? o.hurufTmp : "besar", rtrwUrut: o.rtrwUrut === "rwrt" ? "rwrt" : "rtrw", posDefault: String(o.posDefault || "") };
+        return { tgl: kodeUrut(o.tgl || "auto"), pivot: o.pivot == null || o.pivot === "" || isNaN(+o.pivot) ? null : Math.max(0, Math.min(99, +o.pivot)), jkMap: o.jkMap || {}, hurufTmp: ["besar", "kapital", "asli"].includes(o.hurufTmp) ? o.hurufTmp : "besar", rtrwUrut: o.rtrwUrut === "rwrt" ? "rwrt" : "rtrw", posDefault: String(o.posDefault || ""), statusMap: o.statusMap || {}, statusDaftar: Array.isArray(o.statusDaftar) ? o.statusDaftar : [] };
     }
     function baca(rows, peta, hdr, opsiMasuk) {
         const op = opsiBaku(opsiMasuk), g = (r, k) => peta[k] === undefined || peta[k] < 0 ? "" : r[peta[k]];
@@ -4678,7 +4748,7 @@ const IMP = (() => {
         const tglVals = dataRows.map(r => { if (!r) return ""; if (ada("tgl")) return r[peta.tgl]; return ada("ttl") ? pisahTTL(r[peta.ttl]).tgl : ""; });
         const det = deteksiTgl(tglVals), urutPakai = op.tgl === "auto" ? "auto" : op.tgl, pref = op.tgl === "auto" ? det.urut : op.tgl;
         const optTgl = { urut: urutPakai, pref: pref === "ymd" || pref === "ydm" ? "mdy" : pref, pivot: op.pivot };
-        const out = { baris: [], galat: [], peringatan: [], kosong: 0, prefTgl: det.urut === "dmy" ? "hby" : "bhy", deteksi: det, urutTgl: urutPakai === "auto" ? det.urut : urutPakai, rwSet: new Set(), posRaw: new Map(), nokkAngka: 0, jkDist: new Map() };
+        const out = { baris: [], galat: [], peringatan: [], kosong: 0, prefTgl: det.urut === "dmy" ? "hby" : "bhy", deteksi: det, urutTgl: urutPakai === "auto" ? det.urut : urutPakai, rwSet: new Set(), posRaw: new Map(), nokkAngka: 0, jkDist: new Map(), hubDist: new Map(), adaStatus: ada("hub") };
         for (let i = hdr + 1; i < rows.length; i++) {
             const r = rows[i] || []; if (!adaIsi(r)) { out.kosong++; continue; }
             const no = i + 1, nokkC = g(r, "nokk"), nokkT = tx(nokkC), nokk = nokkT.replace(/\D/g, ""), nama = cleanTxt(tx(g(r, "nama")), 60).toUpperCase();
@@ -4688,7 +4758,7 @@ const IMP = (() => {
             if (ada("rtrw") && !(ada("rw") && ada("rt"))) { const w = wilayahGabungan(g(r, "rtrw"), op.rtrwUrut); rw = ada("rw") ? nomorWilayah(g(r, "rw")) : w.rw; rt = ada("rt") ? nomorWilayah(g(r, "rt")) : w.rt; }
             else { rw = nomorWilayah(g(r, "rw")); rt = nomorWilayah(g(r, "rt")); }
             const posAsli = ada("pos") ? cleanTxt(tx(g(r, "pos")), 40) : op.posDefault;
-            const o = { no, nokk, nama, jk: "", tmp: hurufTempat(cleanTxt(tx(tmpC), 40), op.hurufTmp), tgl: "", tglAsli: "", rw, rt, posRaw: posAsli, posKey: pn(posAsli), dusun: cleanTxt(tx(g(r, "dusun")), 60).toUpperCase(), hub: cleanTxt(tx(g(r, "hub")), 30) };
+            const o = { no, nokk, nama, jk: "", tmp: hurufTempat(cleanTxt(tx(tmpC), 40), op.hurufTmp), tgl: "", tglAsli: "", rw, rt, posRaw: posAsli, posKey: pn(posAsli), dusun: cleanTxt(tx(g(r, "dusun")), 60).toUpperCase(), hubAsli: cleanTxt(tx(g(r, "hub")), 30), hub: "" };
             const err = [];
             if (!nokk) err.push("No KK kosong"); else if (/\d[.,]\d*e[+\-]?\d+/i.test(nokkT)) err.push(`No KK tertulis sebagai angka ilmiah ("${nokkT}"): ubah kolom No KK menjadi Teks di berkas sumber`);
             if (!nama) err.push("Nama kosong");
@@ -4701,6 +4771,7 @@ const IMP = (() => {
             const jkRaw = tx(g(r, "jk")), j = jkNilai(jkRaw, op.jkMap);
             if (jkRaw) { const kk = norm(jkRaw); const e = out.jkDist.get(kk) || { asli: jkRaw, n: 0, nilai: j }; e.n++; out.jkDist.set(kk, e); }
             if (j === null) out.peringatan.push({ no, nokk, nama, pesan: `Jenis kelamin tidak dikenal ("${jkRaw}"), dikosongkan`, jenis: "jk" }); else o.jk = j;
+            if (o.hubAsli) { const sb = statusBaku(o.hubAsli, op), kh = norm(o.hubAsli), e = out.hubDist.get(kh) || { asli: o.hubAsli, n: 0, nilai: sb }; e.n++; out.hubDist.set(kh, e); o.hub = sb || "Famili Lain"; }
             const t = !ada("tgl") && !ada("ttl") ? { kosong: true } : parseTgl(tglC, optTgl);
             if (t.iso) o.tgl = t.iso; else if (t.salah) { o.tglAsli = t.salah; out.peringatan.push({ no, nokk, nama, pesan: `Tanggal lahir tidak terbaca ("${t.salah}"), dikosongkan`, jenis: "tgl" }); } else out.peringatan.push({ no, nokk, nama, pesan: "Tanggal lahir kosong", jenis: "tgl" });
             out.rwSet.add(o.rw); if (!out.posRaw.has(o.posKey)) out.posRaw.set(o.posKey, { asli: o.posRaw, n: 0 }); out.posRaw.get(o.posKey).n++;
@@ -4716,6 +4787,7 @@ const IMP = (() => {
         const urut = op.tgl === "auto" ? "auto" : op.tgl, pref = op.tgl === "auto" ? det.urut : op.tgl;
         const ambil = (kol, f, n) => { const seen = new Set(), res = []; for (const r of data) { const v = kol(r); const raw = v && typeof v === "object" ? v.s : String(v == null ? "" : v).trim(); if (!raw) continue; const b = bentukKolom(raw) + (v && typeof v === "object" ? "#" : ""); if (seen.has(b)) continue; seen.add(b); res.push([raw, f(v)]); if (res.length >= n) break; } return res; };
         const L = [];
+        if (ada("hub")) { const seenH = new Set(), itemH = []; for (const r of data) { const raw = tx(r[peta.hub]); const kh = norm(raw); if (!kh || seenH.has(kh)) continue; seenH.add(kh); const sb = statusBaku(raw, op); itemH.push([raw, sb === null ? "belum dikenal" : sb]); if (itemH.length >= 5) break; } L.push({ k: "hub", label: "Status keluarga", item: itemH }); }
         if (ada("tgl") || ada("ttl")) L.push({ k: "tgl", label: "Tanggal lahir", info: ringkasDeteksi(det), item: ambil(r => ada("tgl") ? r[peta.tgl] : pisahTTL(r[peta.ttl]).tgl, v => { const t = parseTgl(v, { urut, pref: pref === "ymd" || pref === "ydm" ? "mdy" : pref, pivot: op.pivot }); return t.iso ? (fmtTgl ? fmtTgl(t.iso) : t.iso) : t.kosong ? "(kosong)" : "tidak terbaca"; }, 4) });
         const wil = (k, lab) => { if (ada(k)) L.push({ k, label: lab, item: ambil(r => r[peta[k]], v => nomorWilayah(v) || "tidak terbaca", 4) }); };
         if (ada("rtrw") && !(ada("rw") && ada("rt"))) L.push({ k: "rtrw", label: "RT/RW gabungan", item: ambil(r => r[peta.rtrw], v => { const w = wilayahGabungan(v, op.rtrwUrut); return w.rw && w.rt ? `RW ${w.rw} · RT ${w.rt}` : "tidak terbaca"; }, 4) });
@@ -4742,9 +4814,18 @@ const IMP = (() => {
         }
         const daftar = [...kel.values()]; let anggotaBaru = 0, anggotaUbah = 0, baru = 0, gabung = 0, lewati = 0;
         daftar.forEach(k => {
-            if (ctx.kepala === "0") { const i = k.anggota.findIndex(a => /^kepala/i.test(a.hub)); k.kepalaIdx = i >= 0 ? i : 0; } else k.kepalaIdx = 0;
-            const ada = ctx.cari(k.nokk); k.ada = ada || null;
-            if (!ada && ctx.mirip) { const mr = ctx.mirip(k.anggota[k.kepalaIdx].nama, k.rw, k.rt); if (mr) peringatan.push({ no: k.baris1, nokk: k.nokk, nama: k.anggota[k.kepalaIdx].nama, pesan: `Mungkin sudah ada sebagai ${mr} (kepala keluarga dan RT/RW sama, tanpa No KK). Tetap dibuat baru.` }); }
+            const mode = ctx.kepala === "1" ? "1" : ctx.kepala === "0" ? "0" : (b.adaStatus ? "0" : "1");
+            let ki = 0;
+            if (mode === "0") {
+                const idx = []; k.anggota.forEach((a, i) => { if (a.hub === KK_STATUS) idx.push(i); });
+                if (!idx.length) peringatan.push({ no: k.baris1, nokk: k.nokk, nama: k.anggota[0].nama, pesan: "Tidak ada anggota berstatus Kepala Keluarga di No KK ini; baris pertama dipakai sebagai kepala" });
+                else { ki = idx[0]; if (idx.length > 1) peringatan.push({ no: k.baris1, nokk: k.nokk, nama: k.anggota[ki].nama, pesan: `Ada ${idx.length} baris berstatus Kepala Keluarga di No KK ini; "${k.anggota[ki].nama}" dipakai sebagai kepala, yang lain menjadi Famili Lain` }); }
+            }
+            const sisa = k.anggota.map((_, i) => i).filter(i => i !== ki), pas = sisa.filter(i => /^(suami|istri)$/i.test(k.anggota[i].hub)), lain = sisa.filter(i => !pas.includes(i));
+            const susunan = [ki, ...pas, ...lain].map(i => k.anggota[i]);
+            susunan.forEach((a, i) => { a.hubF = i === 0 ? KK_STATUS : (a.hub && a.hub !== KK_STATUS ? a.hub : "Famili Lain"); });
+            k.anggota = susunan; k.kepalaIdx = 0;
+            const ada = ctx.cari(k); k.ada = ada || null;
             if (!ada) { k.status = "baru"; baru++; anggotaBaru += k.anggota.length; }
             else if (ctx.mode === "lewati") { k.status = "lewati"; lewati++; }
             else { k.status = "gabung"; gabung++; const r = gabungHitung(ada, k.anggota); k.tambah = r.tambah; k.lengkapi = r.lengkapi; anggotaBaru += r.tambah.length; anggotaUbah += r.lengkapi.length; }
@@ -4759,7 +4840,7 @@ const IMP = (() => {
             if ((!m.tglLahir && a.tgl) || (!m.jk && a.jk) || (!m.tmpLahir && a.tmp)) lengkapi.push([m, a]); });
         return { tambah, lengkapi };
     }
-    return { FIELDS, bacaBerkas, deteksi, parseTgl, deteksiTgl, ringkasDeteksi, baca, contohKolom, nomorWilayah, wilayahGabungan, pisahTTL, jkNilai, susun, gabungHitung, cocok, tx, norm, pn, csvParse, prefTgl, NAMA_URUT };
+    return { FIELDS, STATUS_BAKU, KK_STATUS, statusBaku, bacaBerkas, deteksi, parseTgl, deteksiTgl, ringkasDeteksi, baca, contohKolom, nomorWilayah, wilayahGabungan, pisahTTL, jkNilai, susun, gabungHitung, cocok, tx, norm, pn, csvParse, prefTgl, NAMA_URUT };
 })();
 
 /* ---------- Pengaturan format tampilan ---------- */
@@ -4812,7 +4893,7 @@ async function impMuatSheet(i) {
     const d = IMP.deteksi(impS.rows), pf = impPref(); impS.peta = d.peta; impS.hdr = d.hdr; impS.otomatis = d.otomatis;
     $("imp-fmt").value = ({ bhy: "mdy", hby: "dmy" }[pf.fmt] || pf.fmt || "auto"); if (!$("imp-fmt").value) $("imp-fmt").value = "auto";
     $("imp-pivot").value = pf.pivot == null ? "" : pf.pivot; $("imp-huruf").value = pf.hurufTmp || "besar"; $("imp-rtrwurut").value = pf.rtrwUrut || "rtrw"; impS.jkMap = Object.assign({}, pf.jkMap || {});
-    $("imp-mode").value = pf.mode || "gabung"; $("imp-kepala").value = "1";
+    $("imp-mode").value = pf.mode || "gabung"; $("imp-kepala").value = "auto"; impS.statusMap = Object.assign({}, pf.statusMap || {});
     $("imp-nama-file").textContent = impS.nama + " · " + impS.rows.length + " baris"; $("imp-hdr").value = impS.hdr + 1;
     impS.dusunByRw = Object.assign({}, pf.dusunByRw || {}); impS.posMap = {};
     $("imp-s1").classList.add("hidden"); $("imp-s2").classList.remove("hidden"); impBangunPeta(); impHitung();
@@ -4824,10 +4905,18 @@ function impBangunPeta() {
     $("imp-peta").innerHTML = IMP.FIELDS.map(f => `<label class="flex items-center gap-2 text-xs"><span class="w-44 shrink-0 font-bold text-slate-700">${esc(f.label)}${f.wajib ? " *" : ""}</span><select data-k="${f.k}" class="imp-pk flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-denim-200 bg-white">${opts.join("")}</select></label>`).join("");
     $("imp-peta").querySelectorAll(".imp-pk").forEach(s => { s.value = impS.peta[s.dataset.k] === undefined ? "-1" : String(impS.peta[s.dataset.k]); });
 }
-function impCari() { const m = new Map(); kartaRecords.forEach(r => { if (r.noKK) m.set(r.noKK, r); }); return k => m.get(k) || null; }
-const impAdaDemo = r => r.id === "GO0102-0001" && r.kk === "BUDI SANTOSO" && !r.noKK && r.members.length === 4 && r.members[1].name === "SITI AMINAH";
-function impMirip() { const m = new Map(); kartaRecords.forEach(r => { if (!r.noKK && !r.arsip) m.set(r.kk + "|" + r.rw + "|" + r.rt, r.id); }); return (n, rw, rt) => m.get(n + "|" + rw + "|" + rt) || ""; }
-function impOpsi() { return { tgl: $("imp-fmt").value, pivot: $("imp-pivot").value, hurufTmp: $("imp-huruf").value, rtrwUrut: $("imp-rtrwurut").value, jkMap: impS.jkMap || {}, posDefault: $("imp-posdef").value }; }
+/* Keluarga yang sudah ada dikenali tanpa No KK: nama + tanggal lahir anggota (RT/RW sama) */
+function impCari() {
+    const idx = new Map();
+    kartaRecords.forEach(r => { if (r.arsip) return; r.members.forEach(m => { if (m.arsip) return; const key = r.rw + "|" + r.rt + "|" + m.name; let a = idx.get(key); if (!a) idx.set(key, a = []); a.push([r, m]); }); });
+    return k => {
+        const v = new Map();
+        k.anggota.forEach(a => (idx.get(k.rw + "|" + k.rt + "|" + a.nama) || []).forEach(([r, m]) => { if (IMP.cocok(m, a)) v.set(r, (v.get(r) || 0) + 1); }));
+        let best = null, n = 0; v.forEach((c, r) => { if (c > n) { n = c; best = r; } }); return best;
+    };
+}
+const impAdaDemo = r => r.id === "GO0102-0001" && r.kk === "BUDI SANTOSO" && r.members.length === 4 && r.members[1].name === "SITI AMINAH";
+function impOpsi() { return { tgl: $("imp-fmt").value, pivot: $("imp-pivot").value, hurufTmp: $("imp-huruf").value, rtrwUrut: $("imp-rtrwurut").value, jkMap: impS.jkMap || {}, posDefault: $("imp-posdef").value, statusMap: impS.statusMap || {}, statusDaftar: RELS }; }
 function impHitung() {
     const peta = {}; document.querySelectorAll(".imp-pk").forEach(s => { const v = parseInt(s.value, 10); if (v >= 0) peta[s.dataset.k] = v; }); impS.peta = peta;
     const hv = parseInt($("imp-hdr").value, 10); impS.hdr = isNaN(hv) ? 0 : Math.max(-1, hv - 1);
@@ -4836,7 +4925,7 @@ function impHitung() {
     document.querySelectorAll(".imp-pm").forEach(i => { impS.posMap[i.dataset.k] = i.value; });
     const dm = {}; kartaRecords.forEach(r => { if (r.rw && r.dusun && !dm[r.rw]) dm[r.rw] = r.dusun; });
     [...impS.b.rwSet].forEach(rw => { if (!impS.dusunByRw[rw] && dm[rw]) impS.dusunByRw[rw] = dm[rw]; });
-    impS.s = IMP.susun(impS.b, { posNames: posyanduNames(), posMap: impS.posMap, dusunByRw: impS.dusunByRw, kepala: $("imp-kepala").value, mode: $("imp-mode").value, cari: impCari(), mirip: impMirip() });
+    impS.s = IMP.susun(impS.b, { posNames: posyanduNames(), posMap: impS.posMap, dusunByRw: impS.dusunByRw, kepala: $("imp-kepala").value, mode: $("imp-mode").value, cari: impCari() });
     impTampil();
 }
 function impTampil() {
@@ -4880,6 +4969,16 @@ function impTampilBaca(b) {
     if (tanpaPos && sp.dataset.sig !== posyanduNames().join("|")) { const v = sp.value; sp.dataset.sig = posyanduNames().join("|"); sp.innerHTML = '<option value="">— pilih posyandu —</option>' + posyanduNames().map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(""); sp.value = v; }
     const L = IMP.contohKolom(impS.rows, impS.peta, impS.hdr, impOpsi(), iso => FMT.tgl(iso));
     $("imp-baca").innerHTML = L.map(k => `<div class="rounded-lg border border-denim-100 bg-denim-50/50 px-2.5 py-1.5"><div class="text-[11px] font-extrabold text-slate-700">${esc(k.label)}</div>${k.info ? `<div class="text-[11px] text-slate-600 mb-0.5">${esc(k.info)}</div>` : ""}<ul class="text-[11px]">${k.item.map(([a, h]) => `<li><span class="text-slate-500">${esc(a)}</span> → <b class="${/^(tidak|\(kosong)/.test(h) ? "text-rose-700" : "text-slate-900"}">${esc(h)}</b></li>`).join("") || '<li class="text-slate-500">(kosong)</li>'}</ul></div>`).join("");
+    const H = [...b.hubDist.entries()].slice(0, 30), takH = H.filter(([k, v]) => v.nilai === null).length;
+    $("imp-hub-box").classList.toggle("hidden", !H.length);
+    if (H.length) {
+        $("imp-hub-sum").textContent = `Status keluarga (${H.length} macam${takH ? ", " + takH + " belum dikenal" : ""})`; if (takH) $("imp-hub-box").open = true;
+        const daftar = [...new Set([...RELS, ...IMP.STATUS_BAKU])];
+        $("imp-hub").innerHTML = H.map(([k, v]) => {
+            const baru = cleanTxt(v.asli, 30).toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()), op = daftar.includes(baru) ? daftar : daftar.concat([baru]);
+            return `<label class="text-[11px] font-bold text-amber-900">"${esc(v.asli)}" (${v.n} baris)<select data-k="${esc(k)}" class="imp-hm mt-0.5 w-full px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold">${v.nilai === null ? '<option value="?" selected>— pilih —</option>' : ""}${op.map(n => `<option value="${esc(n)}"${v.nilai === n ? " selected" : ""}>${esc(n)}${n === baru && !daftar.includes(baru) ? " (tambah sebagai status baru)" : ""}</option>`).join("")}</select></label>`;
+        }).join("");
+    }
     const D = [...b.jkDist.entries()].slice(0, 16), tak = D.filter(([k, v]) => v.nilai === null).length;
     $("imp-jk-box").classList.toggle("hidden", !D.length || (D.length <= 2 && !tak));
     if (!$("imp-jk-box").classList.contains("hidden")) {
@@ -4911,18 +5010,19 @@ async function impMulai() {
             else { n = Math.max(maks.get(key) || 0, sq[key] | 0) + 1; if (n > 9999) { penuh++; continue; } maks.set(key, n); sq[key] = n; }
             const kep = k.anggota[k.kepalaIdx], lain = k.anggota.filter((_, i) => i !== k.kepalaIdx);
             const order = [kep].concat(lain), p = newPin(), id = idSrv || ("GO" + key + "-" + String(n).padStart(4, "0"));
-            const rec = normRecord({ id, urut: n, kk: kep.nama, dusun: k.dusun, rw: k.rw, rt: k.rt, posyandu: k.pos, pin: p, pinPerluReset: false, updatedAt: hari, noKK: k.nokk, aidSeq: order.length,
-                members: order.map((a, i) => ({ nama: a.nama, hubungan: i === 0 ? "Kepala Keluarga" : (a.hub || "Anggota Keluarga"), kategori: "", kategoriManual: false, tglLahir: a.tgl, jk: a.jk, tmpLahir: a.tmp, aid: "A" + (i + 1) })) });
-            baruRec.push(rec); pin.push({ id, nokk: k.nokk, kk: rec.kk, alamat: `${rec.dusun}, RT ${rec.rt} / RW ${rec.rw}`, posyandu: rec.posyandu, pin: p }); tambahA += order.length;
+            const rec = normRecord({ id, urut: n, kk: kep.nama, dusun: k.dusun, rw: k.rw, rt: k.rt, posyandu: k.pos, pin: p, pinPerluReset: false, updatedAt: hari, aidSeq: order.length,
+                members: order.map((a, i) => ({ nama: a.nama, hubungan: i === 0 ? "Kepala Keluarga" : (a.hubF || "Famili Lain"), kategori: "", kategoriManual: false, tglLahir: a.tgl, jk: a.jk, tmpLahir: a.tmp, aid: "A" + (i + 1) })) });
+            baruRec.push(rec); pin.push({ id, kk: rec.kk, alamat: `${rec.dusun}, RT ${rec.rt} / RW ${rec.rw}`, posyandu: rec.posyandu, pin: p }); tambahA += order.length;
         } else if (k.status === "gabung") {
             const rec = byId.get(k.ada.id); if (!rec) continue; let seq = Math.max(rec.aidSeq | 0, ...rec.members.map(m => aidNo(m.aid)));
             k.lengkapi.forEach(([m, a]) => { if (!m.tglLahir && a.tgl) { m.tglLahir = a.tgl; if (!m.kategoriManual) m.category = kategoriOtomatis(a.tgl); } if (!m.jk && a.jk) m.jk = a.jk; if (!m.tmpLahir && a.tmp) m.tmpLahir = a.tmp; ubahA++; });
-            k.tambah.forEach(a => { const m = normMember({ nama: a.nama, hubungan: a.hub || "Anggota Keluarga", kategori: "", kategoriManual: false, tglLahir: a.tgl, jk: a.jk, tmpLahir: a.tmp, aid: "A" + (++seq) }); if (m) { rec.members.push(m); tambahA++; } });
+            k.tambah.forEach(a => { const m = normMember({ nama: a.nama, hubungan: a.hubF || "Famili Lain", kategori: "", kategoriManual: false, tglLahir: a.tgl, jk: a.jk, tmpLahir: a.tmp, aid: "A" + (++seq) }); if (m) { rec.members.push(m); tambahA++; } });
             rec.aidSeq = seq; rec.updatedAt = hari;
         }
     }
     if (!baruRec.length && !tambahA && !ubahA) { showToast("Tidak ada perubahan yang perlu disimpan."); return; }
     kartaRecords = baruRec.concat(kartaRecords);
+    { const pakai = new Set(); baruRec.forEach(r => r.members.forEach(m => pakai.add(relBase(m.relation)))); s.keluarga.forEach(k => { if (k.status === "gabung") (k.tambah || []).forEach(a => pakai.add(relBase(a.hubF))); }); let ubahR = false; pakai.forEach(n => { if (n && !RELS.includes(n)) { RELS.push(n); ubahR = true; } }); if (ubahR) refreshRels(); }
     if (!saveRecordsToStorage()) {
         kartaRecords = JSON.parse(snap.recs).map(fromStore).filter(Boolean); impGalatUI("Penyimpanan browser penuh. Tidak ada data yang diubah.");
         $("imp-s1").classList.remove("hidden"); return;
@@ -4930,7 +5030,7 @@ async function impMulai() {
     if (!(window.GPServer && GPServer.aktif())) GPData.set("warga.seq", sq);
     impS.undo = snap; impS.pin = pin; impS.hasil = { baru: baruRec.length, gabung: s.ringkas.gabung, lewati: s.ringkas.lewati, anggota: tambahA, ubah: ubahA, galat: s.galat.length, peringatan: s.peringatan.length, penuh };
     impS.laporan = s.galat.map(x => ["Galat", x.no, x.nokk, x.nama, x.pesan]).concat(s.peringatan.map(x => ["Peringatan", x.no, x.nokk, x.nama, x.pesan]));
-    const pf = impPref(); pf.fmt = $("imp-fmt").value; pf.pivot = $("imp-pivot").value; pf.hurufTmp = $("imp-huruf").value; pf.rtrwUrut = $("imp-rtrwurut").value; pf.jkMap = impS.jkMap || {}; pf.mode = $("imp-mode").value; pf.dusunByRw = Object.assign(pf.dusunByRw || {}, impS.dusunByRw); try { localStorage.setItem(IMP_PREF, JSON.stringify(pf)); } catch (e) {}
+    const pf = impPref(); pf.fmt = $("imp-fmt").value; pf.pivot = $("imp-pivot").value; pf.hurufTmp = $("imp-huruf").value; pf.rtrwUrut = $("imp-rtrwurut").value; pf.jkMap = impS.jkMap || {}; pf.statusMap = Object.assign(pf.statusMap || {}, impS.statusMap || {}); pf.mode = $("imp-mode").value; pf.dusunByRw = Object.assign(pf.dusunByRw || {}, impS.dusunByRw); try { localStorage.setItem(IMP_PREF, JSON.stringify(pf)); } catch (e) {}
     klog("warga_impor", { baru: baruRec.length, gabung: s.ringkas.gabung, lewati: s.ringkas.lewati, anggota: tambahA, galat: s.galat.length });
     const H = impS.hasil, tile = (a, l, w) => `<div class="rounded-xl border ${w ? "border-amber-300 bg-amber-50" : "border-emerald-200 bg-emerald-50"} px-3 py-2"><div class="text-lg font-extrabold ${w ? "text-amber-800" : "text-emerald-800"}">${a}</div><div class="text-[11px] font-bold text-slate-600">${l}</div></div>`;
     $("imp-hasil").innerHTML = tile(H.baru, "keluarga baru dibuat") + tile(H.gabung, "keluarga digabung") + tile(H.anggota, "anggota ditambahkan") + tile(H.galat, "baris dilewati", H.galat) + (H.penuh ? tile(H.penuh, "keluarga ditolak (urutan RW/RT penuh)", 1) : "");
@@ -4991,7 +5091,7 @@ async function pmJalan() {
         const oke = new Set(r.hasil.filter(h => h.ok).map(h => h.kk)), gagal = L.filter(x => !oke.has(x.rec.id));
         let u = false; L.forEach(x => { const baik = oke.has(x.rec.id); if (baik && x.rec.pinPerluReset) { x.rec.pinPerluReset = false; u = true; } if (!baik && !x.rec.pinPerluReset) { x.rec.pinPerluReset = true; u = true; } });
         if (u) { saveRecordsToStorage(); renderDatabaseTable(); }
-        impS.pin = L.filter(x => oke.has(x.rec.id)).map(x => ({ id: x.rec.id, nokk: x.rec.noKK || "", kk: x.rec.kk, alamat: `${x.rec.dusun}, RT ${x.rec.rt} / RW ${x.rec.rw}`, posyandu: x.rec.posyandu, pin: x.pin })); impS.pinSimpan = false;
+        impS.pin = L.filter(x => oke.has(x.rec.id)).map(x => ({ id: x.rec.id, kk: x.rec.kk, alamat: `${x.rec.dusun}, RT ${x.rec.rt} / RW ${x.rec.rw}`, posyandu: x.rec.posyandu, pin: x.pin })); impS.pinSimpan = false;
         klog("pin_massal", { berhasil: impS.pin.length, gagal: gagal.length });
         const alasan = (r.hasil.find(h => !h.ok) || {}).alasan;
         pmStatus(`${impS.pin.length} PIN tersimpan di server` + (gagal.length ? `; ${gagal.length} gagal${alasan ? " (" + alasan + ")" : ""}` : "") + ". Unduh atau cetak sekarang: PIN tidak bisa dilihat lagi.", gagal.length > 0);
@@ -5011,7 +5111,7 @@ async function unggahBuka() {
 }
 function impUnduhPin() {
     if (!impS.pin || !impS.pin.length) return showToast("Tidak ada PIN baru.");
-    const rows = [["ID Kartu", "No KK", "Kepala Keluarga", "Alamat", "Posyandu", "PIN"]].concat(impS.pin.map(p => [p.id, p.nokk, p.kk, p.alamat, p.posyandu, p.pin]));
+    const rows = [["ID Kartu", "Kepala Keluarga", "Alamat", "Posyandu", "PIN"]].concat(impS.pin.map(p => [p.id, p.kk, p.alamat, p.posyandu, p.pin]));
     cpDownload(xlsxBuild(rows), `PIN_IMPOR_${isoHariIni()}.xlsx`); impS.pinSimpan = true; klog("pin_impor_unduh", { jumlah: impS.pin.length });
 }
 function impUnduhLaporan() {
@@ -5027,9 +5127,10 @@ function impCetakPin() {
     document.body.appendChild(f); impS.pinSimpan = true; klog("pin_impor_cetak", { jumlah: impS.pin.length });
 }
 function impContoh() {
-    cpDownload(xlsxBuild([["No KK", "Nama", "Jenis Kelamin", "Tempat Lahir", "Tanggal Lahir", "RW", "RT", "Posyandu"],
-        ["3326010101010001", "BUDI SANTOSO", "LK", "PEKALONGAN", "03/12/1985", "001", "001", "Mawar"], ["3326010101010001", "SITI AMINAH", "PR", "PEKALONGAN", "07/20/1989", "001", "001", "Mawar"],
-        ["3326010101010001", "NAYLA PUTRI", "PR", "PEKALONGAN", "01/15/2025", "001", "001", "Mawar"], ["3326010101010002", "AHMAD FAUZAN", "LK", "BATANG", "11/02/1960", "001", "002", "Mineral 01"]]), "CONTOH_IMPOR_WARGA.xlsx");
+    cpDownload(xlsxBuild([["No KK", "Nama", "Status Keluarga", "Jenis Kelamin", "Tempat Lahir", "Tanggal Lahir", "RW", "RT", "Posyandu"],
+        ["3326010101010001", "BUDI SANTOSO", "Kepala Keluarga", "LK", "PEKALONGAN", "03/12/1985", "001", "001", "Mawar"], ["3326010101010001", "SITI AMINAH", "Istri", "PR", "PEKALONGAN", "07/20/1989", "001", "001", "Mawar"],
+        ["3326010101010001", "NAYLA PUTRI", "Anak", "PR", "PEKALONGAN", "01/15/2025", "001", "001", "Mawar"], ["3326010101010002", "AHMAD FAUZAN", "Kepala Keluarga", "LK", "BATANG", "11/02/1960", "001", "002", "Mineral 01"],
+        ["3326010101010002", "SRI WAHYUNI", "Istri", "PR", "BATANG", "05/09/1963", "001", "002", "Mineral 01"], ["3326010101010002", "DINDA AYU", "Cucu", "PR", "KENDAL", "02/14/2022", "001", "002", "Mineral 01"]]), "CONTOH_IMPOR_WARGA.xlsx");
 }
 document.addEventListener("DOMContentLoaded", () => {
     const fi = $("imp-file"), dz = $("imp-drop"), m = $("imp-modal");
@@ -5037,7 +5138,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ["dragover", "dragenter"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("bg-denim-100"); }));
     ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("bg-denim-100"); }));
     dz.addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) impPilihFile(f); });
-    m.addEventListener("change", e => { if (e.target.id === "imp-hdr") { impHitung(); impBangunPeta(); impHitung(); } else if (e.target.matches(".imp-jm")) { impS.jkMap = impS.jkMap || {}; if (e.target.value !== "?") impS.jkMap[e.target.dataset.k] = e.target.value; impHitung(); } else if (e.target.matches(".imp-pk,#imp-fmt,#imp-pivot,#imp-huruf,#imp-rtrwurut,#imp-posdef,#imp-mode,#imp-kepala,.imp-pm")) impHitung(); if (e.target.id === "imp-sheet") impMuatSheet(+e.target.value).catch(x => impGalatUI(x.message)); });
+    m.addEventListener("change", e => { if (e.target.id === "imp-hdr") { impHitung(); impBangunPeta(); impHitung(); } else if (e.target.matches(".imp-jm")) { impS.jkMap = impS.jkMap || {}; if (e.target.value !== "?") impS.jkMap[e.target.dataset.k] = e.target.value; impHitung(); } else if (e.target.matches(".imp-hm")) { impS.statusMap = impS.statusMap || {}; if (e.target.value !== "?") impS.statusMap[e.target.dataset.k] = e.target.value; impHitung(); } else if (e.target.matches(".imp-pk,#imp-fmt,#imp-pivot,#imp-huruf,#imp-rtrwurut,#imp-posdef,#imp-mode,#imp-kepala,.imp-pm")) impHitung(); if (e.target.id === "imp-sheet") impMuatSheet(+e.target.value).catch(x => impGalatUI(x.message)); });
     m.addEventListener("input", e => { if (e.target.matches(".imp-dk")) { clearTimeout(window.__impT); window.__impT = setTimeout(impHitung, 250); } });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !m.classList.contains("hidden") && impS.pin == null) impTutup(); });
 });
