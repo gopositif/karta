@@ -1,0 +1,302 @@
+{
+ "version": 1796308927477,
+ "defaultId": "d2",
+ "list": [
+  {
+   "id": "d1",
+   "name": "Desain 1 · Vektor",
+   "data": {
+    "img": {
+     "bgFront": {
+      "src": "v1",
+      "fit": "fill",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "bgBack": {
+      "src": "v1",
+      "fit": "fill",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "logoDesa": {
+      "src": "https://lh3.googleusercontent.com/d/1PHQXBAoveuWzhrT1ncGv13JGE8eARIQh",
+      "fit": "contain",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "logoPosyandu": {
+      "src": "https://lh3.googleusercontent.com/d/1J7FQs9yYIe-JH6kNX4S5-7UwPooUw-uj",
+      "fit": "contain",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     }
+    },
+    "layout": {
+     "l": {},
+     "p": {}
+    },
+    "texts": {}
+   }
+  },
+  {
+   "id": "d2",
+   "name": "Desain 2 · Batik",
+   "data": {
+    "img": {
+     "bgFront": {
+      "src": "p1",
+      "fit": "fill",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "bgBack": {
+      "src": "p2",
+      "fit": "fill",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "logoDesa": {
+      "src": "https://lh3.googleusercontent.com/d/1PHQXBAoveuWzhrT1ncGv13JGE8eARIQh",
+      "fit": "contain",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "logoPosyandu": {
+      "src": "https://lh3.googleusercontent.com/d/1J7FQs9yYIe-JH6kNX4S5-7UwPooUw-uj",
+      "fit": "contain",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     }
+    },
+    "layout": {
+     "l": {
+      "el-f-watermark": {
+       "top": 2.5,
+       "left": 35,
+       "width": 30,
+       "scale": 1,
+       "bold": false,
+       "fontFamily": "",
+       "color": ""
+      },
+      "el-f-logodesa": {
+       "top": 7,
+       "left": 4.5,
+       "width": 19,
+       "scale": 1,
+       "bold": true,
+       "fontFamily": "",
+       "color": ""
+      },
+      "el-f-title": {
+       "top": 11,
+       "left": 23.5,
+       "width": 52,
+       "scale": 1,
+       "bold": true,
+       "fontFamily": "",
+       "color": ""
+      },
+      "el-f-logopos": {
+       "top": 7.5,
+       "left": 75.5,
+       "width": 20.5,
+       "scale": 1,
+       "bold": true,
+       "fontFamily": "",
+       "color": ""
+      },
+      "el-f-qr": {
+       "top": 42,
+       "left": 6.5,
+       "width": 24,
+       "scale": 1,
+       "bold": true,
+       "fontFamily": "",
+       "color": ""
+      },
+      "el-f-databox": {
+       "top": 43.5,
+       "left": 34.5,
+       "width": 59,
+       "scale": 1,
+       "bold": true,
+       "fontFamily": "",
+       "color": ""
+      },
+      "el-f-footer": {
+       "top": 90,
+       "left": 4.5,
+       "width": 91,
+       "scale": 1,
+       "bold": false,
+       "fontFamily": "",
+       "color": ""
+      },
+      "el-b-watermark": {
+       "top": 2.5,
+       "left": 35,
+       "width": 30,
+       "scale": 1,
+       "bold": false,
+       "fontFamily": "",
+       "color": ""
+      },
+      "el-b-panduan": {
+       "top": 9.5,
+       "left": 6,
+       "width": 88,
+       "scale": 1,
+       "bold": false,
+       "fontFamily": "",
+       "color": ""
+      },
+      "el-b-idbox": {
+       "top": 44.5,
+       "left": 6,
+       "width": 88,
+       "scale": 1,
+       "bold": true,
+       "fontFamily": "",
+       "color": ""
+      },
+      "el-b-notice": {
+       "top": 68.5,
+       "left": 5,
+       "width": 90,
+       "scale": 1,
+       "bold": false,
+       "fontFamily": "",
+       "color": ""
+      },
+      "el-b-footer": {
+       "top": 90,
+       "left": 4.5,
+       "width": 91,
+       "scale": 1,
+       "bold": false,
+       "fontFamily": "",
+       "color": ""
+      }
+     },
+     "p": {}
+    },
+    "texts": {
+     "el-f-watermark": {
+      "0": "©KreasiCahNdeso"
+     },
+     "el-f-databox": {
+      "0": "NAMA :",
+      "1": "ALAMAT :"
+     },
+     "el-f-footer": {
+      "0": "Copyright ©KreasiCahNdeso",
+      "1": "📍 Gonoharjo,Kec. Limbangan - Kab. Kendal"
+     },
+     "el-b-watermark": {
+      "0": "©KreasiCahNdeso"
+     },
+     "el-b-panduan": {
+      "0": "PANDUAN PENGGUNAAN KARTA :",
+      "1": "Kartu identitas warga untuk layanan terpadu desa dan posyandu.",
+      "3": "Akses Layanan Mandiri Online dapat dengan mengakses **Web Posyandu** dan **Web Pelayanan Desa**."
+     },
+     "el-b-notice": {
+      "0": "Jika menemukan kartu ini, harap mengembalikan ke Balai Desa\nGonoharjo/Petugas Desa Gonoharjo/Kader Posyandu Gonoharjo.",
+      "1": "Email Layanan KARTA : posyandugonoharjo@gmail.com"
+     },
+     "el-b-footer": {
+      "0": "Copyright ©KreasiCahNdeso",
+      "1": "📍 Gonoharjo,Kec. Limbangan - Kab. Kendal"
+     }
+    }
+   }
+  },
+  {
+   "id": "d2s",
+   "name": "Desain 2 (tukar)",
+   "data": {
+    "img": {
+     "bgFront": {
+      "src": "p2",
+      "fit": "fill",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "bgBack": {
+      "src": "p1",
+      "fit": "fill",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "logoDesa": {
+      "src": "https://lh3.googleusercontent.com/d/1PHQXBAoveuWzhrT1ncGv13JGE8eARIQh",
+      "fit": "contain",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "logoPosyandu": {
+      "src": "https://lh3.googleusercontent.com/d/1J7FQs9yYIe-JH6kNX4S5-7UwPooUw-uj",
+      "fit": "contain",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     }
+    },
+    "layout": {
+     "l": {},
+     "p": {}
+    },
+    "texts": {}
+   }
+  }
+ ]
+}
