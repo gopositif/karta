@@ -1,0 +1,165 @@
+{
+ "version": 1796307535881,
+ "defaultId": "d2",
+ "list": [
+  {
+   "id": "d1",
+   "name": "Desain 1 · Vektor",
+   "data": {
+    "img": {
+     "bgFront": {
+      "src": "v1",
+      "fit": "fill",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "bgBack": {
+      "src": "v1",
+      "fit": "fill",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "logoDesa": {
+      "src": "https://lh3.googleusercontent.com/d/1PHQXBAoveuWzhrT1ncGv13JGE8eARIQh",
+      "fit": "contain",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "logoPosyandu": {
+      "src": "https://lh3.googleusercontent.com/d/1J7FQs9yYIe-JH6kNX4S5-7UwPooUw-uj",
+      "fit": "contain",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     }
+    },
+    "layout": {
+     "l": {},
+     "p": {}
+    },
+    "texts": {}
+   }
+  },
+  {
+   "id": "d2",
+   "name": "Desain 2 · Batik",
+   "data": {
+    "img": {
+     "bgFront": {
+      "src": "p1",
+      "fit": "fill",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "bgBack": {
+      "src": "p2",
+      "fit": "fill",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "logoDesa": {
+      "src": "https://lh3.googleusercontent.com/d/1PHQXBAoveuWzhrT1ncGv13JGE8eARIQh",
+      "fit": "contain",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "logoPosyandu": {
+      "src": "https://lh3.googleusercontent.com/d/1J7FQs9yYIe-JH6kNX4S5-7UwPooUw-uj",
+      "fit": "contain",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     }
+    },
+    "layout": {
+     "l": {},
+     "p": {}
+    },
+    "texts": {}
+   }
+  },
+  {
+   "id": "d2s",
+   "name": "Desain 2 (tukar)",
+   "data": {
+    "img": {
+     "bgFront": {
+      "src": "p2",
+      "fit": "fill",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "bgBack": {
+      "src": "p1",
+      "fit": "fill",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "logoDesa": {
+      "src": "https://lh3.googleusercontent.com/d/1PHQXBAoveuWzhrT1ncGv13JGE8eARIQh",
+      "fit": "contain",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     },
+     "logoPosyandu": {
+      "src": "https://lh3.googleusercontent.com/d/1J7FQs9yYIe-JH6kNX4S5-7UwPooUw-uj",
+      "fit": "contain",
+      "zoom": 100,
+      "ox": 0,
+      "oy": 0,
+      "manual": false,
+      "rot": "auto",
+      "trim": "auto"
+     }
+    },
+    "layout": {
+     "l": {},
+     "p": {}
+    },
+    "texts": {}
+   }
+  }
+ ]
+}
