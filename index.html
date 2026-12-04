@@ -281,6 +281,17 @@
         .member-row .mx-l { display: block; font-size: 10px; font-weight: 700; color: #64748b; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .member-row .m-warn { grid-column: 1 / -1; }
         .gp-modal.hidden { display: none !important; }
+        #imp-modal, #pm-modal, #fmt-modal { align-items: center !important; overflow: hidden !important; }
+        #fmt-modal { z-index: 60; }
+        #imp-modal > div { display: flex; flex-direction: column; max-height: 94vh; overflow: hidden; margin: 0 !important; }
+        #imp-modal > div > div:first-child { flex: none; background: #fff; }
+        #imp-modal > div > div:nth-child(2) { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+        #imp-s2 > div:last-child { position: sticky; bottom: -1.25rem; background: #fff; border-top: 1px solid #dbe7f4; padding: .6rem 0 .25rem; margin-top: .5rem; z-index: 5; }
+        #pm-modal > div, #fmt-modal > div { max-height: 94vh; overflow-y: auto; }
+        .gp-spin { display: inline-block; width: .9rem; height: .9rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: gpspin .7s linear infinite; vertical-align: -2px; margin-right: .35rem; }
+        @keyframes gpspin { to { transform: rotate(360deg); } }
+        .badge-baru { background: #dcfce7; color: #166534; }
+        html[data-gaya="bebas"] input.uppercase { text-transform: none !important; }
         .cp-in { width: 100%; padding: .4rem .6rem; font-size: .8rem; border-radius: .65rem; border: 1px solid #cbdff3; background: #fff; }
         .cp-lb { display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 2px; }
         .cp-chk { display: flex; align-items: center; gap: .4rem; font-size: .8rem; font-weight: 600; color: #334155; cursor: pointer; }
@@ -381,7 +392,7 @@
                             <span>Masuk</span><i data-lucide="log-in" class="w-4 h-4"></i>
                         </button>
                     </form>
-                    <p class="mt-3 text-center"><button type="button" onclick="GPServer.dialog()" class="underline text-[11px] font-bold text-denim-800">Alamat server</button></p>
+                    <p class="mt-3 text-center"><button type="button" onclick="GPServer.dialog()" class="gp-adm-only underline text-[11px] font-bold text-denim-800">Alamat server</button></p>
                     <div class="mt-6 pt-5 border-t border-denim-200"><p class="text-[11px] font-bold text-denim-700 mb-2">Akses cepat portal GO-Positif</p><nav id="login-portals" class="grid grid-cols-4 gap-2" aria-label="Akses cepat portal"></nav></div>
                 </div>
             </div>
@@ -966,8 +977,8 @@
                     <button type="button" onclick="impBuka()" class="dt-btn px-4" title="Impor data warga dari Excel atau CSV"><i data-lucide="upload"></i><span>Impor Excel</span></button>
                     <button type="button" onclick="fmtBuka()" class="dt-btn px-4" title="Atur penulisan tanggal lahir dan RW/RT"><i data-lucide="settings-2"></i><span>Format</span></button>
                     <button type="button" id="btn-pin-massal" onclick="pmBuka()" class="dt-btn px-4 hidden" title="Buat PIN baru untuk banyak keluarga sekaligus"><i data-lucide="key-round"></i><span>Reset PIN massal</span></button>
-                    <button type="button" id="btn-unggah" onclick="unggahBuka()" class="dt-btn px-4 hidden" title="Kirim data yang sudah ada di perangkat ini ke server (cukup sekali)"><i data-lucide="cloud-upload"></i><span>Unggah ke server</span></button>
-                    <button type="button" onclick="GPServer.dialog()" class="dt-btn px-4" title="Alamat server Go Positif"><i data-lucide="server"></i><span>Server</span></button>
+                    <button type="button" id="btn-unggah" onclick="unggahBuka()" class="gp-adm-only dt-btn px-4 hidden" title="Khusus pemulihan: kirim ulang semua data di perangkat ini ke server. Data yang diimpor atau diubah sudah terkirim otomatis."><i data-lucide="cloud-upload"></i><span>Pulihkan data ke server</span></button>
+                    <button type="button" onclick="GPServer.dialog()" class="gp-adm-only dt-btn px-4" title="Alamat server Go Positif"><i data-lucide="server"></i><span>Server</span></button>
                     <button type="button" onclick="cpBuka('manual')" class="dt-btn dt-primary px-4"><i data-lucide="printer"></i><span>Cetak / Ekspor</span><span id="sel-chip" class="hidden bg-white/20 rounded-md px-1.5 py-0.5 text-[11px]"><b class="sel-n">0</b> dipilih</span></button>
                     <button type="button" id="sel-clear" onclick="cetakSel.clear();renderDatabaseTable()" class="dt-btn hidden" title="Kosongkan pilihan"><i data-lucide="x"></i><span>Batal pilih</span></button>
                     <label class="dt-btn ml-auto cursor-pointer"><input type="checkbox" id="filter-arsip" onchange="dbFilter()" class="rounded border-denim-300"><span>Tampilkan arsip</span></label>
@@ -989,6 +1000,12 @@
                     <div class="relative">
                         <i data-lucide="map-pin" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                         <input type="text" id="filter-alamat" oninput="dbFilter()" placeholder="Filter Alamat / Dusun / RT..." class="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-denim-200 bg-white focus:ring-2 focus:ring-denim-500 focus:outline-none">
+                    </div>
+                    <div class="relative">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <select id="filter-baru" onchange="dbFilter()" aria-label="Saring data yang baru ditambahkan" class="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-denim-200 bg-white focus:ring-2 focus:ring-denim-500 focus:outline-none">
+                            <option value="">Data ditambah: semua waktu</option><option value="0">Ditambah hari ini</option><option value="7">Ditambah 7 hari terakhir</option><option value="30">Ditambah 30 hari terakhir</option><option value="ada">Semua yang bertanda tanggal (terbaru dulu)</option>
+                        </select>
                     </div>
                 </div>
             </div>
@@ -1202,11 +1219,14 @@
                 <label class="flex items-center gap-2"><input type="radio" name="pm-cakupan" value="terpilih"> Kartu yang dicentang di tabel (<span id="pm-n-pilih">0</span>)</label>
                 <label class="flex items-center gap-2"><input type="radio" name="pm-cakupan" value="semua"> Semua kartu aktif (<span id="pm-n-semua">0</span>)</label>
             </div>
-            <p id="pm-status" role="status" class="text-xs font-bold text-slate-700 min-h-[1rem]"></p>
+            <div id="pm-barbox" class="hidden h-2.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true"><div id="pm-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width:0%"></div></div>
+            <p id="pm-status" role="status" aria-live="polite" class="text-xs font-bold text-slate-700 min-h-[1rem]"></p>
+            <div id="pm-simpanbox" class="hidden flex flex-wrap items-end gap-2 rounded-xl border border-denim-200 bg-denim-50/50 p-2.5">
+                <label class="text-[11px] font-bold text-slate-700">Simpan sebagai<select id="pm-fmt" class="block mt-0.5 px-2.5 py-2 rounded-lg border border-denim-200 bg-white text-xs font-semibold"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option><option value="slip">Cetak slip (kertas atau PDF)</option></select></label>
+                <button type="button" id="pm-simpan" onclick="pmSimpan()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold disabled:opacity-50">Simpan PIN</button>
+            </div>
             <div class="flex flex-wrap gap-2 justify-end">
                 <button type="button" id="pm-go" onclick="pmJalan()" class="px-3.5 py-2 text-xs font-bold bg-denim-700 hover:bg-denim-900 text-white rounded-xl">Buat PIN dan simpan ke server</button>
-                <button type="button" id="pm-xlsx" onclick="impUnduhPin()" class="hidden px-3.5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">Unduh Excel</button>
-                <button type="button" id="pm-cetak" onclick="impCetakPin()" class="hidden px-3.5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">Cetak slip</button>
                 <button type="button" onclick="pmTutup()" class="px-3.5 py-2 text-xs font-bold bg-slate-900 hover:bg-slate-700 text-white rounded-xl">Tutup</button>
             </div>
         </div>
@@ -3118,11 +3138,25 @@ function umurBulanDari(t, now) {
     const m = (n.y - b.y) * 12 + (n.mo - b.mo) - (n.d < b.d ? 1 : 0);
     return m < 0 ? null : m;
 }
-/* Balita 0-60 bulan, Remaja 10-18 th, Usia Produktif 19-59 th, Lansia 60+ th. 61 bulan sampai <10 th: kosong (pilih manual). */
+/* Gaya penulisan huruf (nama, tempat lahir, nama orang tua, dusun). Disimpan per perangkat; berlaku juga untuk data lama saat dimuat/diseragamkan. */
+const GAYA = (() => {
+    const KEY = "karta_gaya_v1", MODE = ["besar", "kapital", "kecil", "asli"], DEF = { nama: "besar", tmp: "besar", ortu: "besar", dusun: "besar" };
+    let cur = null;
+    const muat = () => { let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {} const r = {}; Object.keys(DEF).forEach(k => { r[k] = MODE.includes(o[k]) ? o[k] : DEF[k]; }); return (cur = r); };
+    const get = () => cur || muat();
+    const ubah = (t, m) => m === "asli" ? t : m === "kecil" ? t.toLowerCase() : m === "kapital" ? t.toLowerCase().replace(/(^|[\s\-.\/'(])([a-z\u00e0-\u024f])/g, (_, a, b) => a + b.toUpperCase()) : t.toUpperCase();
+    const n = (k, t) => ubah(String(t == null ? "" : t), get()[k] || "besar");
+    const tandai = () => { try { document.documentElement.dataset.gaya = Object.values(get()).every(v => v === "besar") ? "besar" : "bebas"; } catch (e) {} };
+    const simpan = o => { cur = Object.assign({}, get(), o); Object.keys(DEF).forEach(k => { if (!MODE.includes(cur[k])) cur[k] = DEF[k]; }); try { localStorage.setItem(KEY, JSON.stringify(cur)); } catch (e) {} tandai(); };
+    return { MODE, DEF, get, n, simpan, tandai };
+})();
+GAYA.tandai();
+
+/* Balita 0-60 bulan, Anak Sekolah 61 bulan sampai kurang dari 10 th, Remaja 10-18 th, Usia Produktif 19-59 th, Lansia 60+ th. */
 function kategoriOtomatis(t, now) {
     const m = umurBulanDari(t, now); if (m == null) return "";
     const y = Math.floor(m / 12);
-    if (m <= 60) return "Balita"; if (y >= 60) return "Lansia"; if (y >= 19) return "Usia Produktif"; if (y >= 10) return "Remaja"; return "";
+    if (m <= 60) return "Balita"; if (y >= 60) return "Lansia"; if (y >= 19) return "Usia Produktif"; if (y >= 10) return "Remaja"; return "Anak Sekolah";
 }
 function umurTeks(t) {
     const m = umurBulanDari(t); if (m == null) return "";
@@ -3133,18 +3167,19 @@ function umurTeks(t) {
 /* ---------- Data warga: validasi, bentuk simpan (GPData 'warga') ---------- */
 function normMember(m) {
     if (!m || typeof m !== "object") return null;
-    const name = cleanTxt(m.name != null ? m.name : m.nama, 60).toUpperCase(); if (!name) return null;
+    const name = GAYA.n("nama", cleanTxt(m.name != null ? m.name : m.nama, 60)); if (!name) return null;
     const tglLahir = tglOk(m.tglLahir) && umurBulanDari(m.tglLahir) != null ? m.tglLahir : "";
     let cat = cleanTxt(m.category != null ? m.category : m.kategori, 40), lama = cleanTxt(m.kategoriLama, 40), manual = !!m.kategoriManual;
     if (KAT_LEGACY.includes(cat)) { lama = cat; cat = ""; manual = false; }
     if (!manual && tglLahir) cat = kategoriOtomatis(tglLahir);
     else if (!manual && cat) manual = true;                 // data lama tanpa tanggal lahir: kategori lama dipertahankan sebagai pilihan manual
     const o = { name, relation: cleanTxt(m.relation != null ? m.relation : m.hubungan, 30), category: cat, kategoriManual: manual, tglLahir,
-        jk: m.jk === "L" || m.jk === "P" ? m.jk : "", namaOrtu: cleanTxt(m.namaOrtu, 80).toUpperCase() };
+        jk: m.jk === "L" || m.jk === "P" ? m.jk : "", namaOrtu: GAYA.n("ortu", cleanTxt(m.namaOrtu, 80)) };
     if (lama && !cat) o.kategoriLama = lama;
+    if (tglOk(m.ditambah)) o.ditambah = m.ditambah;
     if (m.arsip) { o.arsip = true; o.arsipTgl = cleanTxt(m.arsipTgl, 10); }
     if (/^A\d+$/.test(String(m.aid || ""))) o.aid = String(m.aid);
-    const tl = cleanTxt(m.tmpLahir, 40); if (tl) o.tmpLahir = tl;
+    const tl = GAYA.n("tmp", cleanTxt(m.tmpLahir, 40)); if (tl) o.tmpLahir = tl;
     return o;
 }
 function normRecord(r) {
@@ -3153,11 +3188,12 @@ function normRecord(r) {
     let rw = wNum(r.rw), rt = wNum(r.rt);
     if ((!rw || !rt) && r.rtrw) { const t = String(r.rtrw).toUpperCase(), a = /RT\D*(\d+)/.exec(t), b = /RW\D*(\d+)/.exec(t); if (!rt && a) rt = wNum(a[1]); if (!rw && b) rw = wNum(b[1]); }
     const um = /^GO\d{4}-(\d{4})$/.exec(id), pin = cleanPin(r.pin), SV = !!(window.GPServer && GPServer.aktif());
-    const rec = { id, kk: cleanTxt(r.kk, 60).toUpperCase(), dusun: cleanTxt(r.dusun, 60).toUpperCase(), rw, rt, urut: um ? +um[1] : (parseInt(r.urut, 10) || 0),
+    const rec = { id, kk: GAYA.n("nama", cleanTxt(r.kk, 60)), dusun: GAYA.n("dusun", cleanTxt(r.dusun, 60)), rw, rt, urut: um ? +um[1] : (parseInt(r.urut, 10) || 0),
         rtrw: rtrwText(rw || "00", rt || "00", true), posyandu: cleanTxt(r.posyandu, 40) || posList()[0], pin: SV ? "" : (pin || newPin()),
         pinPerluReset: SV ? !!r.pinPerluReset : (!!r.pinPerluReset || !pin || pin === "123456"), arsip: !!r.arsip, updatedAt: cleanTxt(r.updatedAt, 10),
         members: (Array.isArray(r.members) ? r.members : []).slice(0, 60).map(normMember).filter(Boolean) };
     if (rec.arsip) rec.arsipTgl = cleanTxt(r.arsipTgl, 10);
+    if (tglOk(r.ditambah)) rec.ditambah = r.ditambah;
     if (r.idLama) rec.idLama = cleanId(r.idLama);
     if ((r.aidSeq | 0) > 0) rec.aidSeq = r.aidSeq | 0;
     return rec;
@@ -3165,7 +3201,8 @@ function normRecord(r) {
 function toStore(r) {
     const o = { id: r.id, kk: r.kk, dusun: r.dusun, rw: r.rw, rt: r.rt, urut: r.urut, posyandu: r.posyandu, arsip: !!r.arsip, updatedAt: r.updatedAt,
         anggota: r.members.map(m => { const a = { nama: m.name, hubungan: m.relation, kategori: m.category, kategoriManual: !!m.kategoriManual, tglLahir: m.tglLahir || "", jk: m.jk || "", namaOrtu: m.namaOrtu || "" };
-            if (m.kategoriLama) a.kategoriLama = m.kategoriLama; if (m.arsip) { a.arsip = true; a.arsipTgl = m.arsipTgl || ""; } if (m.aid) a.aid = m.aid; if (m.tmpLahir) a.tmpLahir = m.tmpLahir; return a; }) };
+            if (m.kategoriLama) a.kategoriLama = m.kategoriLama; if (m.arsip) { a.arsip = true; a.arsipTgl = m.arsipTgl || ""; } if (m.aid) a.aid = m.aid; if (m.tmpLahir) a.tmpLahir = m.tmpLahir; if (m.ditambah) a.ditambah = m.ditambah; return a; }) };
+    if (r.ditambah) o.ditambah = r.ditambah;
     if (!(window.GPServer && GPServer.aktif())) o.pin = r.pin;   // mode server: PIN tidak pernah disimpan di perangkat
     if (r.aidSeq) o.aidSeq = r.aidSeq;
     if (r.arsipTgl) o.arsipTgl = r.arsipTgl; if (r.idLama) o.idLama = r.idLama; if (r.pinPerluReset) o.pinPerluReset = true;
@@ -3390,7 +3427,7 @@ function refreshMemberAuto() {
         row.querySelector(".m-ortu").placeholder = rel === REL_ANAK && ortu ? ortu : "Nama orang tua";
         let msg = "";
         if (tgl && umur == null) msg = "Tanggal lahir tidak valid.";
-        else if (!sel.value && !auto) msg = row.dataset.lama ? `Data lama: ${row.dataset.lama}. Pilih Ibu Hamil atau Ibu Menyusui.` : tgl ? "Usia 61 bulan sampai kurang dari 10 tahun tidak punya kategori otomatis. Pilih manual, mis. Anak Sekolah." : "";
+        else if (!sel.value && !auto) msg = row.dataset.lama ? `Data lama: ${row.dataset.lama}. Pilih Ibu Hamil atau Ibu Menyusui.` : "";
         const w = row.querySelector(".m-warn"); w.textContent = msg; w.classList.toggle("hidden", !msg);
     });
 }
@@ -3531,13 +3568,15 @@ async function saveKartaData(e) {
     if (prev) { id = prev.id; urut = prev.urut; pin = prev.pin; base = { idLama: prev.idLama, arsip: prev.arsip, arsipTgl: prev.arsipTgl, pinPerluReset: prev.pinPerluReset }; }
     else { const c = claimId(rw, rt); if (!c) return showToast(window.GPServer && GPServer.aktif() ? "Nomor kartu belum tersedia. Periksa internet lalu simpan lagi." : "Urutan ID untuk RW/RT ini sudah penuh (9999)."); id = c.id; urut = c.urut; pin = newPin(); baru = true; base = { pinPerluReset: false }; }
     base.aidSeq = seq;
+    { const hari = isoHariIni(), lamaMap = new Map(prev ? prev.members.map(x => [x.aid, x]) : []); base.ditambah = prev ? (prev.ditambah || "") : hari;
+      members.forEach(m => { const o = lamaMap.get(m.aid); if (o && o.ditambah) m.ditambah = o.ditambah; else if (!o || !prev) m.ditambah = hari; }); }
     try { const WS = kartaRecords.map(toStore), K0 = GPData.get("kunjungan", []); if (Array.isArray(K0) && aidCap(WS, K0)) GPData.set("kunjungan", K0); } catch (e) {}   // riwayat dicap dengan nama lama sebelum nama diganti
     const rec = normRecord(Object.assign(base, { id, urut, pin, kk: kepalaNama,  dusun: $("input-dusun").value, rw, rt, posyandu: $("input-posyandu").value, updatedAt: isoHariIni(), members }));
     if (!rec.kk || !rec.dusun) return showToast("Nama kepala keluarga dan dusun wajib diisi.");
     if (baru) kartaRecords.unshift(rec); else kartaRecords[kartaRecords.findIndex(r => r.id === id)] = rec;
     saveRecordsToStorage(); klog(baru ? "warga_baru" : "warga_ubah", { id, kk: rec.kk });
     ganti.forEach(g => klog("warga_ganti_nama", { id, gantiNama: { lama: g[0], baru: g[1] } }));
-    rows.forEach(({ row }, i) => { row.dataset.aid = aids[i]; row.querySelector(".m-name").value = cleanTxt(row.querySelector(".m-name").value, 60).toUpperCase(); });
+    rows.forEach(({ row }, i) => { row.dataset.aid = aids[i]; row.querySelector(".m-name").value = GAYA.n("nama", cleanTxt(row.querySelector(".m-name").value, 60)); });
     $("input-id").value = id; enterEditState(id); setPinBox(rec);
     const bergeser = prev && (prev.rw !== rw || prev.rt !== rt);
     showToast(baru ? `Kartu baru ${id} (${rec.kk}) berhasil dibuat!` : `Data kartu ${id} berhasil diperbarui!` + (bergeser ? " ID tidak berubah walau RW/RT berubah." : ""));
@@ -3559,9 +3598,14 @@ async function kirimPinServer(rec, pin, judul) {
     if (formRecId === rec.id) setPinBox(rec);
     showToast("PIN belum tersimpan di server" + (h && h.alasan ? " (" + h.alasan + ")" : "") + ". Gunakan Reset PIN saat sudah tersambung. PIN tadi tidak berlaku.");
 }
+const isoMinus = h => { const d = new Date(); d.setDate(d.getDate() - h); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+function ditambahTerakhir(r) { let t = r.ditambah || ""; r.members.forEach(m => { if (m.ditambah && m.ditambah > t) t = m.ditambah; }); return t; }
 function rowBadges(r) {
     const b = [], names = posyanduNames(), tanpa = r.members.filter(m => !m.arsip && !m.category).length;
     if (r.arsip) b.push('<span class="px-2 py-0.5 text-[10px] font-bold bg-slate-200 text-slate-700 rounded-md">ARSIP</span>');
+    { const batas = isoMinus(30), rb = r.ditambah && r.ditambah >= batas, mb = r.members.filter(m => m.ditambah && m.ditambah >= batas && m.ditambah !== r.ditambah);
+      if (rb) b.push(`<span class="badge-baru px-2 py-0.5 text-[10px] font-bold rounded-md" title="Kartu ditambahkan ${esc(FMT.tgl(r.ditambah))}">Baru ${esc(FMT.tgl(r.ditambah))}</span>`);
+      if (mb.length) { const tt = mb.map(m => m.ditambah).sort().pop(); b.push(`<span class="badge-baru px-2 py-0.5 text-[10px] font-bold rounded-md" title="Anggota baru: ${esc(mb.map(m => m.name).join(", "))}">+${mb.length} anggota ${esc(FMT.tgl(tt))}</span>`); } }
     if (r.pinPerluReset) b.push(`<span class="px-2 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-700 rounded-md">${window.GPServer && GPServer.aktif() ? "PIN belum diatur" : "PIN lama"}</span>`);
     if (tanpa) b.push(`<span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded-md">${tanpa} belum berkategori</span>`);
     if (!names.includes(r.posyandu)) b.push('<span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded-md">posyandu perlu diperbarui</span>');
@@ -3572,8 +3616,10 @@ function dbFilter() { clearTimeout(dbTimer); dbTimer = setTimeout(() => { dbPage
 function dbGo(n) { dbPage = n; renderDatabaseTable(); const t = $("database-tbody"); if (t && t.scrollIntoView) t.closest("table").scrollIntoView({ block: "nearest" }); }
 function renderDatabaseTable() {
     const tb = $("database-tbody"), q = ($("filter-search").value || "").toLowerCase(), qp = $("filter-posyandu").value, qa = ($("filter-alamat").value || "").toLowerCase(), arsip = $("filter-arsip").checked, names = posyanduNames();
-    const list = kartaRecords.filter(r => (arsip || !r.arsip) && (r.id.toLowerCase().includes(q) || r.kk.toLowerCase().includes(q) || (r.idLama || "").toLowerCase().includes(q))
+    const fb = $("filter-baru").value, batasBaru = fb === "ada" ? "0000-00-00" : fb !== "" ? isoMinus(+fb) : "";
+    const list = kartaRecords.filter(r => (arsip || !r.arsip) && (!batasBaru || (ditambahTerakhir(r) && ditambahTerakhir(r) >= batasBaru)) && (r.id.toLowerCase().includes(q) || r.kk.toLowerCase().includes(q) || (r.idLama || "").toLowerCase().includes(q))
         && (!qp || (qp === "__stray" ? !names.includes(r.posyandu) : r.posyandu === qp)) && (!qa || `${r.dusun} ${r.rtrw}`.toLowerCase().includes(qa)));
+    if (batasBaru) list.sort((x, y) => ditambahTerakhir(y).localeCompare(ditambahTerakhir(x)));
     const aktif = kartaRecords.filter(r => !r.arsip).length, nArsip = kartaRecords.length - aktif;
     const hal = Math.max(1, Math.ceil(list.length / DB_PER)); if (dbPage >= hal) dbPage = hal - 1; if (dbPage < 0) dbPage = 0;
     const dari = list.length ? dbPage * DB_PER + 1 : 0, sampai = Math.min(list.length, (dbPage + 1) * DB_PER);
@@ -3653,7 +3699,7 @@ function openUsulanModal(id) {
     if (!kk.options.length) return showToast("Belum ada data warga aktif.");
     if (u.kk && [...kk.options].some(o => o.value === u.kk)) kk.value = u.kk;
     $("um-tambah").classList.toggle("hidden", aksi !== "tambah"); $("um-hapus").classList.toggle("hidden", aksi !== "hapus");
-    $("um-nama").value = cleanTxt(u.nama, 60).toUpperCase(); $("um-jk").value = u.jk === "L" || u.jk === "P" ? u.jk : ""; $("um-tgl").value = tglOk(u.tglLahir) ? u.tglLahir : ""; $("um-tgl").max = isoHariIni();
+    $("um-nama").value = GAYA.n("nama", cleanTxt(u.nama, 60)); $("um-jk").value = u.jk === "L" || u.jk === "P" ? u.jk : ""; $("um-tgl").value = tglOk(u.tglLahir) ? u.tglLahir : ""; $("um-tgl").max = isoHariIni();
     const rl = $("um-rel"); rl.textContent = ""; RELS.forEach(r => rl.add(new Option(r, r))); rl.value = RELS.includes(relBase(u.hubungan || "")) ? relBase(u.hubungan) : REL_ANAK;
     const kt = $("um-kat"); kt.textContent = ""; kt.add(new Option("Otomatis dari tanggal lahir", "")); availableCategories.forEach(c => kt.add(new Option(c, c)));
     kt.value = availableCategories.includes(u.kategori) && !tglOk(u.tglLahir) ? u.kategori : "";
@@ -3663,7 +3709,7 @@ function umKkChange() {
     const rec = kartaRecords.find(r => r.id === $("um-kk").value), sel = $("um-anggota"); sel.textContent = "";
     if (!rec) return;
     rec.members.forEach((m, i) => { if (!m.arsip) sel.add(new Option(`${m.name} (${m.relation})`, String(i))); });
-    const nm = cleanTxt(usulanAktif && usulanAktif.nama, 60).toUpperCase(), k = rec.members.findIndex(m => !m.arsip && m.name === nm);
+    const nm = GAYA.n("nama", cleanTxt(usulanAktif && usulanAktif.nama, 60)), k = rec.members.findIndex(m => !m.arsip && m.name === nm);
     if (k >= 0) sel.value = String(k);
 }
 function closeUsulanModal() { usulanAktif = null; $("usulan-modal").classList.add("hidden"); }
@@ -3672,14 +3718,14 @@ function usulanTerapkan(e) {
     const rec = kartaRecords.find(r => r.id === $("um-kk").value); if (!rec) return showToast("Pilih kartu keluarga.");
     const aksi = usulanAksi(u); let ket = "";
     if (aksi === "tambah") {
-        const nama = cleanTxt($("um-nama").value, 60).toUpperCase(); if (!nama) return showToast("Nama anggota wajib diisi.");
+        const nama = GAYA.n("nama", cleanTxt($("um-nama").value, 60)); if (!nama) return showToast("Nama anggota wajib diisi.");
         const tgl = $("um-tgl").value; if (tgl && umurBulanDari(tgl) == null) return showToast("Tanggal lahir tidak valid.");
         if (rec.members.some(m => !m.arsip && m.name === nama) && !confirm(`${nama} sudah ada di keluarga ini. Tetap tambahkan?`)) return;
         let rel = $("um-rel").value;
         if (rel === REL_ANAK) rel = "Anak ke-" + (rec.members.filter(m => !m.arsip && relBase(m.relation) === REL_ANAK).length + 1);
         const rows = rec.members.filter(m => !m.arsip).map(m => ({ name: m.name, rel: relBase(m.relation) === REL_ANAK ? REL_ANAK : m.relation }));
         const kat = $("um-kat").value;
-        const m = normMember({ name: nama, relation: rel, tglLahir: tgl, jk: $("um-jk").value, category: kat, kategoriManual: !!kat, namaOrtu: rel.startsWith(REL_ANAK) ? autoOrtuNames(rows) : "" });
+        const m = normMember({ name: nama, relation: rel, tglLahir: tgl, jk: $("um-jk").value, category: kat, kategoriManual: !!kat, namaOrtu: rel.startsWith(REL_ANAK) ? autoOrtuNames(rows) : "", ditambah: isoHariIni() });
         const sq = Math.max(rec.aidSeq | 0, ...rec.members.map(x => aidNo(x.aid))) + 1; m.aid = "A" + sq; rec.aidSeq = sq;
         rec.members.push(m); ket = `tambah ${nama}`;
     } else {
@@ -3934,8 +3980,8 @@ function cetakDataRows(recs) {
     return [head, ...rows];
 }
 function cetakAnggotaRows(recs) {
-    const head = ["ID Kartu", "Kepala Keluarga", "Nama", "Status Keluarga", "JK", "Tempat Lahir", "Tanggal Lahir", "Usia", "Kategori", "Dusun", "RW", "RT", "Posyandu", "Status"], rows = [];
-    recs.forEach(r => r.members.forEach(m => rows.push([r.id, r.kk, m.name, m.relation, m.jk || "", m.tmpLahir || "", FMT.tgl(m.tglLahir), umurTeks(m.tglLahir) || "", m.category || "", r.dusun, FMT.rw(r.rw), FMT.rw(r.rt), r.posyandu, r.arsip || m.arsip ? "Arsip" : "Aktif"])));
+    const head = ["ID Kartu", "Kepala Keluarga", "Nama", "Status Keluarga", "JK", "Tempat Lahir", "Tanggal Lahir", "Usia", "Kategori", "Nama Orang Tua", "Dusun", "RW", "RT", "Posyandu", "Status", "Ditambahkan"], rows = [];
+    recs.forEach(r => r.members.forEach(m => rows.push([r.id, r.kk, m.name, m.relation, m.jk || "", m.tmpLahir || "", FMT.tgl(m.tglLahir), umurTeks(m.tglLahir) || "", m.category || "", m.namaOrtu || "", r.dusun, FMT.rw(r.rw), FMT.rw(r.rt), r.posyandu, r.arsip || m.arsip ? "Arsip" : "Aktif", FMT.tgl(m.ditambah || r.ditambah || "")])));
     return [head, ...rows];
 }
 function cpCsv(rows) {
@@ -4142,6 +4188,17 @@ document.addEventListener("DOMContentLoaded", () => {
         <p class="text-[11px] text-slate-600">Mengatur cara data <b>ditampilkan</b> di Karta: daftar, rincian, kartu cetak, dan berkas ekspor. Data yang tersimpan tetap memakai satu standar (tanggal tttt-bb-hh, RW/RT 2 digit) agar Kader, Sasaran, dan Admin tetap membaca dengan benar. Pengaturan ini berlaku di perangkat ini.</p>
         <label class="block text-xs"><span class="font-bold text-slate-700">Penulisan tanggal lahir</span><select id="fmt-tgl" onchange="fmtTerapkan()" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-denim-200 bg-white"></select></label>
         <label class="block text-xs"><span class="font-bold text-slate-700">Penulisan RW dan RT</span><select id="fmt-rw" onchange="fmtTerapkan()" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-denim-200 bg-white"><option value="1">1 digit (1)</option><option value="2">2 digit (01)</option><option value="3">3 digit (001)</option></select></label>
+        <div class="rounded-xl border border-denim-100 p-3 space-y-2">
+            <div class="text-xs font-extrabold text-slate-800">Penulisan huruf data warga <span class="font-semibold text-slate-500">(berlaku untuk impor, input baru, dan data lama)</span></div>
+            <div class="grid grid-cols-2 gap-2 text-[11px] font-bold text-slate-700">
+                <label>Nama<select id="gaya-nama" class="gaya-sel mt-0.5 w-full px-2 py-1.5 rounded-lg border border-denim-200 bg-white text-xs font-semibold"></select></label>
+                <label>Tempat lahir<select id="gaya-tmp" class="gaya-sel mt-0.5 w-full px-2 py-1.5 rounded-lg border border-denim-200 bg-white text-xs font-semibold"></select></label>
+                <label>Nama orang tua<select id="gaya-ortu" class="gaya-sel mt-0.5 w-full px-2 py-1.5 rounded-lg border border-denim-200 bg-white text-xs font-semibold"></select></label>
+                <label>Dusun<select id="gaya-dusun" class="gaya-sel mt-0.5 w-full px-2 py-1.5 rounded-lg border border-denim-200 bg-white text-xs font-semibold"></select></label>
+            </div>
+            <p class="text-[11px] text-slate-500">Contoh: HURUF BESAR = SITI AMINAH · Kapital Awal = Siti Aminah · huruf kecil = siti aminah.</p>
+            <p id="gaya-info" class="text-[11px] font-semibold text-slate-600"></p>
+        </div>
         <div id="fmt-contoh" class="rounded-xl border border-denim-100 bg-denim-50/60 px-3 py-2 text-xs font-bold text-denim-800"></div>
         <div class="flex justify-end"><button type="button" onclick="fmtTutup()" class="px-4 py-2 rounded-xl bg-denim-700 hover:bg-denim-800 text-white font-extrabold text-xs">Selesai</button></div>
     </div>
@@ -4150,12 +4207,20 @@ document.addEventListener("DOMContentLoaded", () => {
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl my-2">
         <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-denim-100">
             <h3 id="imp-judul" class="text-base font-extrabold text-slate-900">Impor Data Warga</h3>
-            <button type="button" onclick="impTutup()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500" aria-label="Tutup">&#10005;</button>
+            <button type="button" onclick="impTutup()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold" aria-label="Tutup jendela impor">Tutup &#10005;</button>
         </div>
         <div class="p-5 space-y-4 text-sm">
             <!-- 1. file -->
             <div id="imp-s1">
                 <p class="text-slate-600 text-xs mb-3">Baca data seluruh warga dari berkas Excel (semua jenis), LibreOffice (.ods), atau CSV. Kolom dibaca otomatis dari judul kolom; pemetaan bisa diubah sebelum impor. Tidak ada data yang tersimpan sampai tombol <b>Impor</b> ditekan.</p>
+                <details class="mb-3 rounded-xl border border-denim-200 bg-denim-50/60 text-xs text-slate-700"><summary class="px-3 py-2 font-extrabold text-denim-800 cursor-pointer">Cara menambah data warga tanpa membuat ganda</summary>
+                    <ul class="px-5 pb-3 pt-1 list-disc space-y-1">
+                        <li>Impor boleh diulang kapan saja. Warga yang <b>sudah ada</b> dikenali dari <b>nama + tanggal lahir + RT/RW</b>, jadi tidak dibuat ganda.</li>
+                        <li><b>Menambah anggota keluarga:</b> pakai No KK yang sama dan sertakan <b>minimal satu anggota lama</b> (mis. kepala keluarga) bersama anggota barunya. Karta menambahkan yang baru ke kartu yang sudah ada dan <b>meminta persetujuan Anda</b> per keluarga sebelum disimpan.</li>
+                        <li><b>Keluarga baru:</b> cukup masukkan seperti biasa; kartu dan PIN baru dibuat.</li>
+                        <li><b>Data yang berubah</b> (jenis kelamin, tempat lahir, nama orang tua): pilih "Gabung dan perbarui data yang berbeda" pada pilihan kartu yang sudah ada. Kategori (Balita, Anak Sekolah, Remaja, dst.) dihitung otomatis dari tanggal lahir.</li>
+                        <li>Semua yang baru ditandai tanggalnya (label <b>Baru</b>) dan bisa disaring lewat "Data ditambah" di daftar. Salah impor? Tombol <b>Urungkan impor ini</b> ada di akhir proses.</li>
+                    </ul></details>
                 <label id="imp-drop" class="flex flex-col items-center justify-center gap-1 border-2 border-dashed border-denim-300 rounded-2xl bg-denim-50/60 px-4 py-8 text-center cursor-pointer hover:bg-denim-50">
                     <span class="font-extrabold text-denim-800">Pilih berkas atau seret ke sini</span>
                     <span class="text-[11px] text-slate-500">Excel (.xlsx .xlsm .xlsb .xls), OpenDocument (.ods), tabel HTML, XML Excel 2003, CSV/TSV/TXT. Jenis dikenali dari isi berkas, bukan nama.</span>
@@ -4186,8 +4251,7 @@ document.addEventListener("DOMContentLoaded", () => {
                                 <option value="auto">Otomatis (dibaca dari seluruh kolom)</option><option value="dmy">hh/bb/tttt (25/12/1990, 25-12-90, 25.12.1990)</option><option value="mdy">bb/hh/tttt (12/25/1990, 12-25-90)</option><option value="ymd">tttt/bb/hh (1990-12-25, 90-12-25)</option><option value="ydm">tttt/hh/bb (1990-25-12)</option></select></label>
                         <label class="block"><span class="font-bold text-slate-700">Tahun 2 digit: sampai tahun berapa dibaca 20xx</span>
                             <input id="imp-pivot" type="number" min="0" max="99" placeholder="otomatis (tahun ini)" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-denim-200 bg-white"></label>
-                        <label class="block"><span class="font-bold text-slate-700">Huruf tempat lahir</span>
-                            <select id="imp-huruf" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-denim-200 bg-white"><option value="besar">HURUF BESAR (SEMARANG)</option><option value="kapital">Huruf Kapital Awal (Semarang)</option><option value="asli">Apa adanya di berkas</option></select></label>
+                        <div class="block sm:col-span-2 rounded-lg border border-denim-100 bg-denim-50/50 px-3 py-2"><span class="font-bold text-slate-700">Penulisan huruf</span> <span id="imp-gaya-ring" class="text-slate-600"></span> <button type="button" onclick="fmtBuka()" class="ml-1 font-bold text-denim-700 underline">Ubah</button><div class="text-[11px] text-slate-500 mt-0.5">Berlaku untuk data yang diimpor dan untuk data lama yang sudah ada.</div></div>
                         <label id="imp-rtrwurut-box" class="block hidden"><span class="font-bold text-slate-700">Urutan angka pada kolom RT/RW gabungan</span>
                             <select id="imp-rtrwurut" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-denim-200 bg-white"><option value="rtrw">RT lalu RW (001/002 = RT 1, RW 2)</option><option value="rwrt">RW lalu RT (001/002 = RW 1, RT 2)</option></select></label>
                         <label id="imp-posdef-box" class="block hidden"><span class="font-bold text-slate-700">Berkas tanpa kolom Posyandu: pakai untuk semua baris</span>
@@ -4204,7 +4268,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <label class="block"><span class="font-bold text-slate-700">Kartu yang sudah ada (dikenali dari nama + tanggal lahir + RT/RW)</span>
                         <select id="imp-mode" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-denim-200 bg-white">
-                            <option value="gabung">Gabung: tambah anggota baru, lengkapi yang kosong</option><option value="lewati">Lewati (tidak diubah)</option></select></label>
+                            <option value="gabung">Gabung: tambah anggota baru, lengkapi yang kosong</option><option value="perbarui">Gabung dan perbarui data yang berbeda</option><option value="lewati">Lewati (tidak diubah)</option></select></label>
                     <label class="block"><span class="font-bold text-slate-700">Kepala keluarga ditentukan dari</span>
                         <select id="imp-kepala" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-denim-200 bg-white">
                             <option value="auto">Otomatis: kolom Status Keluarga bila ada, jika tidak baris pertama</option><option value="0">Kolom Status Keluarga</option><option value="1">Baris pertama tiap No KK</option></select></label>
@@ -4219,6 +4283,14 @@ document.addEventListener("DOMContentLoaded", () => {
                     <p class="text-[11px] text-amber-900 mb-2">Daftar posyandu diatur di Web Kader. Pilih padanannya, atau lewati barisnya.</p>
                     <div id="imp-pos" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
                 </div>
+                <details id="imp-gabung-box" class="hidden rounded-xl border border-denim-300 bg-denim-50/60" open>
+                    <summary class="px-3 py-2 text-xs font-extrabold text-denim-900 cursor-pointer">Keluarga yang sudah ada: <span id="imp-gabung-n"></span></summary>
+                    <div class="px-3 pb-3">
+                        <p class="text-[11px] text-slate-700 mb-2">Karta menemukan keluarga ini sudah punya kartu. <b>Pastikan benar</b> ingin menambah anggota baru ke kartu tersebut. Hilangkan centang bila tidak.</p>
+                        <div class="flex flex-wrap gap-2 mb-2"><button type="button" onclick="impPilihGabung(true)" class="px-2.5 py-1 rounded-lg border border-denim-200 bg-white text-[11px] font-bold">Centang semua</button><button type="button" onclick="impPilihGabung(false)" class="px-2.5 py-1 rounded-lg border border-denim-200 bg-white text-[11px] font-bold">Hapus semua centang</button></div>
+                        <div id="imp-gabung" class="max-h-56 overflow-y-auto space-y-1 text-[11px]"></div>
+                    </div>
+                </details>
                 <div id="imp-ringkas" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
                 <div id="imp-masalah" class="space-y-2"></div>
                 <details class="rounded-xl border border-denim-100">
@@ -4234,15 +4306,20 @@ document.addEventListener("DOMContentLoaded", () => {
             <!-- 3. hasil -->
             <div id="imp-s3" class="hidden space-y-3">
                 <div id="imp-hasil" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-                <div class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 font-semibold">
-                    PIN keluarga baru <b>hanya tersedia sekarang</b>. Unduh daftar PIN atau cetak slip sebelum menutup jendela ini. Simpan berkas PIN di tempat aman dan hapus setelah slip dibagikan. Bila hilang, PIN harus direset satu per satu lewat KARTA.
+                <div id="imp-pinbox" class="rounded-xl border border-denim-200 bg-white p-3 space-y-2.5">
+                    <div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-800 font-semibold">PIN keluarga baru <b>hanya tersedia sekarang</b>. Simpan berkasnya di tempat aman dan hapus setelah slip dibagikan. Bila hilang, PIN harus direset satu per satu lewat KARTA.</div>
+                    <div class="flex items-center gap-2 text-xs font-extrabold text-slate-800"><span id="imp-pinicon" aria-hidden="true"></span><span id="imp-pinjudul">Menyiapkan PIN…</span></div>
+                    <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true"><div id="imp-pinbar" class="h-full bg-emerald-500 transition-all duration-300" style="width:0%"></div></div>
+                    <p id="imp-pinstat" role="status" aria-live="polite" class="text-xs font-semibold text-slate-700 min-h-[1rem]"></p>
+                    <div class="flex flex-wrap items-end gap-2">
+                        <label class="text-[11px] font-bold text-slate-700">Simpan sebagai<select id="imp-pinfmt" class="block mt-0.5 px-2.5 py-2 rounded-lg border border-denim-200 bg-white text-xs font-semibold"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv, bisa dibuka di Excel)</option><option value="slip">Cetak slip (kertas atau PDF)</option></select></label>
+                        <button type="button" id="imp-pinsave" onclick="impPinSimpan()" disabled class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold disabled:opacity-50 disabled:cursor-not-allowed">Simpan PIN</button>
+                    </div>
                 </div>
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" onclick="impUnduhPin()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Unduh daftar PIN (.xlsx)</button>
-                    <button type="button" onclick="impCetakPin()" class="px-3.5 py-2 rounded-xl bg-denim-700 hover:bg-denim-800 text-white text-xs font-extrabold">Cetak slip PIN</button>
-                    <button type="button" onclick="impUnduhLaporan()" class="px-3.5 py-2 rounded-xl border border-denim-200 bg-white text-xs font-bold">Unduh laporan masalah (.xlsx)</button>
-                    <button type="button" onclick="impUrungkan()" class="px-3.5 py-2 rounded-xl border border-rose-300 bg-white text-rose-700 text-xs font-bold ml-auto">Urungkan impor ini</button>
-                    <button type="button" onclick="impTutup()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Selesai</button>
+                <div id="imp-lapbox" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3 flex flex-wrap items-center gap-2 text-xs"><span class="font-bold text-amber-900" id="imp-laptxt"></span><button type="button" id="imp-lapsave" onclick="impLaporanSimpan()" class="ml-auto px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-xs font-bold text-amber-900">Simpan laporan masalah</button></div>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <button type="button" onclick="impUrungkan()" class="px-3.5 py-2 rounded-xl border border-rose-300 bg-white text-rose-700 text-xs font-bold">Urungkan impor ini</button>
+                    <button type="button" id="imp-selesai" onclick="impTutup()" class="ml-auto px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold disabled:opacity-50">Selesai</button>
                 </div>
             </div>
         </div>
@@ -4256,12 +4333,15 @@ const IMP = (() => {
         { k: "nokk", label: "No KK (hanya untuk mengelompokkan, tidak disimpan)", wajib: true, syn: ["no kk", "nomor kk", "nokk", "no kartu keluarga", "nomor kartu keluarga", "no kartu kel", "kk"] },
         { k: "nama", label: "Nama", wajib: true, syn: ["nama", "nama lengkap", "nama warga", "nama penduduk"] },
         { k: "jk", label: "Jenis kelamin", syn: ["jenis kelamin", "jk", "kelamin", "l p", "sex", "gender", "jenis kel"] },
-        { k: "tmp", label: "Tempat lahir", syn: ["tempat lahir", "tmp lahir", "tempat", "tpt lahir"] },
-        { k: "tgl", label: "Tanggal lahir", wajib: true, syn: ["tanggal lahir", "tgl lahir", "tgl lhr", "tanggal", "tgl"] },
+        { k: "tmp", label: "Tempat lahir", syn: ["tempat lahir", "tmp lahir", "tempat", "tpt lahir", "tmpt lahir", "tmp lhr", "tpt lhr", "tempat kelahiran", "kota lahir", "kota kelahiran", "lahir di", "tempat lahir warga", "birth place", "pob"] },
+        { k: "tgl", label: "Tanggal lahir", wajib: true, syn: ["tanggal lahir", "tgl lahir", "tgl lhr", "tanggal", "tgl", "tanggal kelahiran", "tgl kelahiran", "tanggal lahir warga", "tgl lahir warga", "dob", "birth date", "date of birth"] },
         { k: "rw", label: "RW", wajib: true, syn: ["rw"] },
         { k: "rt", label: "RT", wajib: true, syn: ["rt"] },
         { k: "pos", label: "Posyandu", wajib: true, syn: ["posyandu", "nama posyandu", "pos"] },
-        { k: "dusun", label: "Dusun (opsional)", syn: ["dusun", "dukuh", "padukuhan"] },
+        { k: "dusun", label: "Dusun (opsional)", syn: ["dusun", "dukuh", "padukuhan", "nama dusun", "nama dukuh", "dsn", "kampung", "alamat dusun", "dusun dukuh"] },
+        { k: "ortu", label: "Nama orang tua (opsional)", syn: ["nama orang tua", "nama ortu", "orang tua", "ortu", "nama orangtua", "orangtua", "nama ayah ibu", "nama ayah dan ibu", "nama wali", "wali"] },
+        { k: "ayah", label: "Nama ayah (opsional)", syn: ["nama ayah", "ayah", "nama bapak", "bapak", "nama ayah kandung", "nama bapak kandung"] },
+        { k: "ibu", label: "Nama ibu (opsional)", syn: ["nama ibu", "ibu", "nama ibu kandung"] },
         { k: "ttl", label: "Tempat, tgl lahir gabungan (opsional)", syn: ["ttl", "tempat tanggal lahir", "tempat tgl lahir", "tempat dan tanggal lahir", "tempat tanggal lahir ttl"] },
         { k: "rtrw", label: "RT/RW gabungan (opsional)", syn: ["rt rw", "rtrw", "rw rt"] },
         { k: "hub", label: "Status keluarga (menentukan kepala keluarga)", syn: ["status keluarga", "status dalam keluarga", "status hubungan dalam keluarga", "status hubungan", "hubungan dalam keluarga", "hubungan keluarga", "hubungan dengan kepala keluarga", "hubungan", "shdk", "hub keluarga", "hub kel", "stat hub kel", "sts keluarga", "status kel"] },
@@ -4611,6 +4691,11 @@ const IMP = (() => {
             const peta = {}, pakai = new Set();
             rows[i].forEach((c, ci) => { const h = norm(tx(c)); if (!h) return; FIELDS.forEach(f => { if (peta[f.k] === undefined && !pakai.has(ci) && f.syn.includes(h)) { peta[f.k] = ci; pakai.add(ci); } }); });
             rows[i].forEach((c, ci) => { const h = norm(tx(c)); if (!h || pakai.has(ci)) return; FIELDS.forEach(f => { if (peta[f.k] === undefined && !pakai.has(ci) && f.syn.some(s => s.length > 3 && h.includes(s))) { peta[f.k] = ci; pakai.add(ci); } }); });
+            rows[i].forEach((c, ci) => {
+                const h = norm(tx(c)); if (!h || pakai.has(ci) || h.length > 40 || !/\b(lahir|kelahiran|lhr)\b/.test(h)) return;
+                const tempat = /\b(tempat|tmp|tmpt|tpt|kota|lahir di)\b/.test(h), tanggal = /\b(tanggal|tgl)\b/.test(h), k = tempat && tanggal ? "ttl" : tempat ? "tmp" : "tgl";
+                if (peta[k] === undefined) { peta[k] = ci; pakai.add(ci); }
+            });
             const skor = Object.keys(peta).length; if (skor > best.skor) best = { skor, i, peta };
         }
         if (best.skor >= 3) return { hdr: best.i, peta: best.peta, otomatis: true };
@@ -4733,7 +4818,7 @@ const IMP = (() => {
         return { tmp: t, tgl: "" };
     }
     const kapital = t => t.toLowerCase().replace(/(^|[\s\-./'])([a-z])/g, (_, a, b) => a + b.toUpperCase());
-    const hurufTempat = (t, mode) => mode === "asli" ? t : mode === "kapital" ? kapital(t) : t.toUpperCase();
+    const hurufTempat = t => GAYA.n("tmp", t);
     const bentukKolom = s => String(s).replace(/[0-9]/g, "9").replace(/[A-Za-z]/g, "A").replace(/\s+/g, " ").trim();
 
     /* ---------- Status keluarga: kamus baku + sinonim + pemetaan manual ---------- */
@@ -4776,14 +4861,15 @@ const IMP = (() => {
         const out = { baris: [], galat: [], peringatan: [], kosong: 0, prefTgl: det.urut === "dmy" ? "hby" : "bhy", deteksi: det, urutTgl: urutPakai === "auto" ? det.urut : urutPakai, rwSet: new Set(), posRaw: new Map(), nokkAngka: 0, jkDist: new Map(), hubDist: new Map(), adaStatus: ada("hub") };
         for (let i = hdr + 1; i < rows.length; i++) {
             const r = rows[i] || []; if (!adaIsi(r)) { out.kosong++; continue; }
-            const no = i + 1, nokkC = g(r, "nokk"), nokkT = tx(nokkC), nokk = nokkT.replace(/\D/g, ""), nama = cleanTxt(tx(g(r, "nama")), 60).toUpperCase();
+            const no = i + 1, nokkC = g(r, "nokk"), nokkT = tx(nokkC), nokk = nokkT.replace(/\D/g, ""), nama = GAYA.n("nama", cleanTxt(tx(g(r, "nama")), 60));
             let tmpC = g(r, "tmp"), tglC = g(r, "tgl");
             if (ada("ttl")) { const p = pisahTTL(r[peta.ttl]); if (!ada("tmp")) tmpC = p.tmp; if (!ada("tgl")) tglC = p.tgl; }
             let rw, rt;
             if (ada("rtrw") && !(ada("rw") && ada("rt"))) { const w = wilayahGabungan(g(r, "rtrw"), op.rtrwUrut); rw = ada("rw") ? nomorWilayah(g(r, "rw")) : w.rw; rt = ada("rt") ? nomorWilayah(g(r, "rt")) : w.rt; }
             else { rw = nomorWilayah(g(r, "rw")); rt = nomorWilayah(g(r, "rt")); }
             const posAsli = ada("pos") ? cleanTxt(tx(g(r, "pos")), 40) : op.posDefault;
-            const o = { no, nokk, nama, jk: "", tmp: hurufTempat(cleanTxt(tx(tmpC), 40), op.hurufTmp), tgl: "", tglAsli: "", rw, rt, posRaw: posAsli, posKey: pn(posAsli), dusun: cleanTxt(tx(g(r, "dusun")), 60).toUpperCase(), hubAsli: cleanTxt(tx(g(r, "hub")), 30), hub: "" };
+            const ortuTeks = ada("ortu") ? cleanTxt(tx(g(r, "ortu")), 80) : [ada("ayah") ? cleanTxt(tx(g(r, "ayah")), 40) : "", ada("ibu") ? cleanTxt(tx(g(r, "ibu")), 40) : ""].filter(Boolean).join(" & ");
+            const o = { no, nokk, nama, jk: "", ortu: GAYA.n("ortu", ortuTeks), tmp: hurufTempat(cleanTxt(tx(tmpC), 40), op.hurufTmp), tgl: "", tglAsli: "", rw, rt, posRaw: posAsli, posKey: pn(posAsli), dusun: GAYA.n("dusun", cleanTxt(tx(g(r, "dusun")), 60)), hubAsli: cleanTxt(tx(g(r, "hub")), 30), hub: "" };
             const err = [];
             if (!nokk) err.push("No KK kosong"); else if (/\d[.,]\d*e[+\-]?\d+/i.test(nokkT)) err.push(`No KK tertulis sebagai angka ilmiah ("${nokkT}"): ubah kolom No KK menjadi Teks di berkas sumber`);
             if (!nama) err.push("Nama kosong");
@@ -4819,6 +4905,8 @@ const IMP = (() => {
         else { wil("rw", "RW"); wil("rt", "RT"); }
         if (ada("jk")) L.push({ k: "jk", label: "Jenis kelamin", item: ambil(r => r[peta.jk], v => { const j = jkNilai(tx(v), op.jkMap); return j === null ? "tidak dikenal" : j || "(kosong)"; }, 4) });
         if (ada("tmp") || ada("ttl")) L.push({ k: "tmp", label: "Tempat lahir", item: ambil(r => ada("tmp") ? r[peta.tmp] : pisahTTL(r[peta.ttl]).tmp, v => hurufTempat(cleanTxt(tx(v), 40), op.hurufTmp), 3) });
+        if (ada("ortu") || ada("ayah") || ada("ibu")) L.push({ k: "ortu", label: "Nama orang tua", item: ambil(r => [ada("ortu") ? tx(r[peta.ortu]) : "", ada("ayah") ? tx(r[peta.ayah]) : "", ada("ibu") ? tx(r[peta.ibu]) : ""].filter(Boolean).join(" & "), v => GAYA.n("ortu", cleanTxt(String(v), 80)), 3) });
+        if (ada("dusun")) L.push({ k: "dusun", label: "Dusun", item: ambil(r => r[peta.dusun], v => GAYA.n("dusun", cleanTxt(tx(v), 60)) || "(kosong)", 3) });
         if (ada("nokk")) L.push({ k: "nokk", label: "No KK", item: ambil(r => r[peta.nokk], v => tx(v).replace(/\D/g, "") || "kosong", 2) });
         return L;
     }
@@ -4851,18 +4939,20 @@ const IMP = (() => {
             susunan.forEach((a, i) => { a.hubF = i === 0 ? KK_STATUS : (a.hub && a.hub !== KK_STATUS ? a.hub : "Famili Lain"); });
             k.anggota = susunan; k.kepalaIdx = 0;
             const ada = ctx.cari(k); k.ada = ada || null;
-            if (!ada) { k.status = "baru"; baru++; anggotaBaru += k.anggota.length; }
+            if (!ada) { k.status = "baru"; baru++; anggotaBaru += k.anggota.length; const mp = ctx.mirip && ctx.mirip(k); if (mp) peringatan.push({ no: k.baris1, nokk: k.nokk, nama: k.anggota[0].nama, pesan: mp }); }
             else if (ctx.mode === "lewati") { k.status = "lewati"; lewati++; }
-            else { k.status = "gabung"; gabung++; const r = gabungHitung(ada, k.anggota); k.tambah = r.tambah; k.lengkapi = r.lengkapi; anggotaBaru += r.tambah.length; anggotaUbah += r.lengkapi.length; }
+            else { k.status = "gabung"; gabung++; const r = gabungHitung(ada, k.anggota, ctx.mode === "perbarui"); k.tambah = r.tambah; k.lengkapi = r.lengkapi; anggotaBaru += r.tambah.length; anggotaUbah += r.lengkapi.length; }
         });
         return { keluarga: daftar, galat, peringatan, rwTanpaDusun, posTak, ringkas: { baris: b.baris.length + b.galat.length, keluarga: daftar.length, baru, gabung, lewati, anggotaBaru, anggotaUbah, galat: galat.length, peringatan: peringatan.length } };
     }
     /* pencocokan anggota keluarga yang sudah ada: nama + tanggal lahir; bila salah satu tanggal kosong, nama saja */
     function cocok(m, a) { return m.name === a.nama && (!m.tglLahir || !a.tgl || m.tglLahir === a.tgl); }
-    function gabungHitung(rec, anggota) {
+    function gabungHitung(rec, anggota, perbarui) {
         const tambah = [], lengkapi = [];
         anggota.forEach(a => { const m = rec.members.find(x => !x.arsip && cocok(x, a)); if (!m) { tambah.push(a); return; }
-            if ((!m.tglLahir && a.tgl) || (!m.jk && a.jk) || (!m.tmpLahir && a.tmp)) lengkapi.push([m, a]); });
+            const kosong = (!m.tglLahir && a.tgl) || (!m.jk && a.jk) || (!m.tmpLahir && a.tmp) || (!m.namaOrtu && a.ortu);
+            const beda = perbarui && ((a.jk && m.jk && a.jk !== m.jk) || (a.tmp && m.tmpLahir && a.tmp !== m.tmpLahir) || (a.ortu && m.namaOrtu && a.ortu !== m.namaOrtu));
+            if (kosong || beda) lengkapi.push([m, a]); });
         return { tambah, lengkapi };
     }
     return { FIELDS, STATUS_BAKU, KK_STATUS, statusBaku, bacaBerkas, deteksi, parseTgl, deteksiTgl, ringkasDeteksi, baca, contohKolom, nomorWilayah, wilayahGabungan, pisahTTL, jkNilai, susun, gabungHitung, cocok, tx, norm, pn, csvParse, prefTgl, NAMA_URUT };
@@ -4875,7 +4965,35 @@ function fmtContoh() {
 }
 function fmtBuka() {
     const s = $("fmt-tgl"); if (!s.options.length) FMT.DAFTAR.forEach(f => s.add(new Option(`${f}  →  ${FMT.tgl("1993-02-02", f)}`, f)));
-    fmtContoh(); $("fmt-modal").classList.remove("hidden");
+    fmtContoh(); gayaIsi(); $("fmt-modal").classList.remove("hidden");
+}
+function gayaIsi() {
+    
+    document.querySelectorAll(".gaya-sel").forEach(sel => {
+        if (!sel.options.length) GAYA.MODE.forEach(m => sel.add(new Option({ besar: "HURUF BESAR", kapital: "Huruf Kapital Awal", kecil: "huruf kecil", asli: "Apa adanya" }[m], m)));
+        sel.value = GAYA.get()[sel.id.replace("gaya-", "")];
+    });
+    $("gaya-info").textContent = "Perubahan langsung diterapkan ke seluruh data yang sudah ada. Pengaturan ini tersimpan per perangkat; pakai pilihan yang sama di semua perangkat Admin.";
+}
+function gayaSeragamkan() {
+    try { const WS = kartaRecords.map(toStore), K0 = GPData.get("kunjungan", []); if (Array.isArray(K0) && aidCap(WS, K0)) GPData.set("kunjungan", K0); } catch (e) {}   // riwayat dicap dengan nama lama sebelum nama berubah
+    const hari = isoHariIni(); let n = 0;
+    kartaRecords.forEach(r => {
+        let u = false; const set = (o, k, v) => { if (o[k] !== v) { o[k] = v; u = true; } };
+        set(r, "kk", GAYA.n("nama", r.kk)); set(r, "dusun", GAYA.n("dusun", r.dusun));
+        r.members.forEach(m => { set(m, "name", GAYA.n("nama", m.name)); if (m.namaOrtu) set(m, "namaOrtu", GAYA.n("ortu", m.namaOrtu)); if (m.tmpLahir) set(m, "tmpLahir", GAYA.n("tmp", m.tmpLahir)); });
+        if (u) { r.updatedAt = hari; n++; }
+    });
+    if (n) saveRecordsToStorage();
+    return n;
+}
+function gayaTerapkan() {
+    const baru = {}; document.querySelectorAll(".gaya-sel").forEach(sel => { baru[sel.id.replace("gaya-", "")] = sel.value; });
+    GAYA.simpan(baru); const n = gayaSeragamkan();
+    showToast(n ? `Penulisan huruf disimpan. ${n} kartu lama ikut diseragamkan.` : "Penulisan huruf disimpan.");
+    try { renderDatabaseTable(); } catch (e) {}
+    try { if (!$("detail-modal").classList.contains("hidden") && currentModalRecordId) openDetailModal(currentModalRecordId); } catch (e) {}
+    try { if (!$("imp-modal").classList.contains("hidden") && impS.rows.length && impS.b) impHitung(); } catch (e) {}
 }
 function fmtTutup() { $("fmt-modal").classList.add("hidden"); }
 function fmtTerapkan() {
@@ -4886,6 +5004,7 @@ function fmtTerapkan() {
     try { updateLivePreview(); } catch (e) {}
     try { if (!$("imp-modal").classList.contains("hidden") && impS.rows.length && impS.b) impHitung(); } catch (e) {}
 }
+document.addEventListener("change", e => { if (e.target && e.target.classList && e.target.classList.contains("gaya-sel")) gayaTerapkan(); });
 
 /* ---------- Antarmuka dan penulisan ---------- */
 const impS = { sheets: [], rows: [], b: null, s: null, peta: {}, hdr: 0, nama: "", sn: null, hasil: null, pin: null, undo: null, laporan: null };
@@ -4900,7 +5019,7 @@ function impTutup() {
     impS.pinSimpan = false; impS.pin = null; impS.hasil = null; impS.undo = null; impS.rows = []; $("imp-modal").classList.add("hidden"); renderDatabaseTable();
 }
 function impReset() {
-    impS.pin = null; impS.hasil = null; impS.rows = []; impS.b = null; impS.s = null;
+    impS.tolak = new Set(); impS.pin = null; impS.hasil = null; impS.rows = []; impS.b = null; impS.s = null;
     $("imp-s1").classList.remove("hidden"); $("imp-s2").classList.add("hidden"); $("imp-s3").classList.add("hidden"); $("imp-err").classList.add("hidden"); $("imp-file").value = "";
 }
 function impGalatUI(t) { const e = $("imp-err"); e.textContent = t; e.classList.remove("hidden"); }
@@ -4917,10 +5036,10 @@ async function impMuatSheet(i) {
     if (!impS.rows.some(r => r.some(c => IMP.tx(c) !== ""))) throw new Error("Lembar kerja ini kosong.");
     const d = IMP.deteksi(impS.rows), pf = impPref(); impS.peta = d.peta; impS.hdr = d.hdr; impS.otomatis = d.otomatis;
     $("imp-fmt").value = ({ bhy: "mdy", hby: "dmy" }[pf.fmt] || pf.fmt || "auto"); if (!$("imp-fmt").value) $("imp-fmt").value = "auto";
-    $("imp-pivot").value = pf.pivot == null ? "" : pf.pivot; $("imp-huruf").value = pf.hurufTmp || "besar"; $("imp-rtrwurut").value = pf.rtrwUrut || "rtrw"; impS.jkMap = Object.assign({}, pf.jkMap || {});
+    $("imp-pivot").value = pf.pivot == null ? "" : pf.pivot; $("imp-rtrwurut").value = pf.rtrwUrut || "rtrw"; impS.jkMap = Object.assign({}, pf.jkMap || {});
     $("imp-mode").value = pf.mode || "gabung"; $("imp-kepala").value = "auto"; impS.statusMap = Object.assign({}, pf.statusMap || {});
     $("imp-nama-file").textContent = impS.nama + " · " + impS.rows.length + " baris"; $("imp-hdr").value = impS.hdr + 1;
-    impS.dusunByRw = Object.assign({}, pf.dusunByRw || {}); impS.posMap = {};
+    impS.dusunByRw = Object.assign({}, pf.dusunByRw || {}); impS.posMap = {}; impS.tolak = new Set();
     $("imp-s1").classList.add("hidden"); $("imp-s2").classList.remove("hidden"); impBangunPeta(); impHitung();
 }
 function impBangunPeta() {
@@ -4934,23 +5053,30 @@ function impBangunPeta() {
 function impCari() {
     const idx = new Map();
     kartaRecords.forEach(r => { if (r.arsip) return; r.members.forEach(m => { if (m.arsip) return; const key = r.rw + "|" + r.rt + "|" + m.name; let a = idx.get(key); if (!a) idx.set(key, a = []); a.push([r, m]); }); });
-    return k => {
+    const f = k => {
         const v = new Map();
         k.anggota.forEach(a => (idx.get(k.rw + "|" + k.rt + "|" + a.nama) || []).forEach(([r, m]) => { if (IMP.cocok(m, a)) v.set(r, (v.get(r) || 0) + 1); }));
         let best = null, n = 0; v.forEach((c, r) => { if (c > n) { n = c; best = r; } }); return best;
     };
+    /* keluarga baru yang namanya sudah ada di RW/RT yang sama tetapi tanggal lahirnya berbeda: kemungkinan keluarga yang sama */
+    f.mirip = k => {
+        for (const a of k.anggota) for (const [r, m] of (idx.get(k.rw + "|" + k.rt + "|" + a.nama) || [])) { if (m.tglLahir && a.tgl && m.tglLahir !== a.tgl) return `Nama ${a.nama} sudah ada di kartu ${r.id} (${r.kk}) dengan tanggal lahir berbeda. Periksa: bila ini keluarga yang sama, perbaiki tanggal lahirnya agar tidak dibuat ganda.`; }
+        return "";
+    };
+    return f;
 }
 const impAdaDemo = r => r.id === "GO0102-0001" && r.kk === "BUDI SANTOSO" && r.members.length === 4 && r.members[1].name === "SITI AMINAH";
-function impOpsi() { return { tgl: $("imp-fmt").value, pivot: $("imp-pivot").value, hurufTmp: $("imp-huruf").value, rtrwUrut: $("imp-rtrwurut").value, jkMap: impS.jkMap || {}, posDefault: $("imp-posdef").value, statusMap: impS.statusMap || {}, statusDaftar: RELS }; }
+function impOpsi() { return { tgl: $("imp-fmt").value, pivot: $("imp-pivot").value, hurufTmp: GAYA.get().tmp, rtrwUrut: $("imp-rtrwurut").value, jkMap: impS.jkMap || {}, posDefault: $("imp-posdef").value, statusMap: impS.statusMap || {}, statusDaftar: RELS }; }
 function impHitung() {
     const peta = {}; document.querySelectorAll(".imp-pk").forEach(s => { const v = parseInt(s.value, 10); if (v >= 0) peta[s.dataset.k] = v; }); impS.peta = peta;
     const hv = parseInt($("imp-hdr").value, 10); impS.hdr = isNaN(hv) ? 0 : Math.max(-1, hv - 1);
     impS.b = IMP.baca(impS.rows, peta, impS.hdr, impOpsi());
-    document.querySelectorAll(".imp-dk").forEach(i => { impS.dusunByRw[i.dataset.rw] = i.value.trim().toUpperCase(); });
+    document.querySelectorAll(".imp-dk").forEach(i => { impS.dusunByRw[i.dataset.rw] = GAYA.n("dusun", i.value.trim()); });
     document.querySelectorAll(".imp-pm").forEach(i => { impS.posMap[i.dataset.k] = i.value; });
     const dm = {}; kartaRecords.forEach(r => { if (r.rw && r.dusun && !dm[r.rw]) dm[r.rw] = r.dusun; });
     [...impS.b.rwSet].forEach(rw => { if (!impS.dusunByRw[rw] && dm[rw]) impS.dusunByRw[rw] = dm[rw]; });
-    impS.s = IMP.susun(impS.b, { posNames: posyanduNames(), posMap: impS.posMap, dusunByRw: impS.dusunByRw, kepala: $("imp-kepala").value, mode: $("imp-mode").value, cari: impCari() });
+    const cari = impCari();
+    impS.s = IMP.susun(impS.b, { posNames: posyanduNames(), posMap: impS.posMap, dusunByRw: impS.dusunByRw, kepala: $("imp-kepala").value, mode: $("imp-mode").value, cari, mirip: cari.mirip });
     impTampil();
 }
 function impTampil() {
@@ -4960,7 +5086,7 @@ function impTampil() {
     $("imp-dusun-box").classList.toggle("hidden", !perluDusun);
     if ($("imp-dusun").dataset.sig !== rws.join(",")) {
         $("imp-dusun").dataset.sig = rws.join(",");
-        $("imp-dusun").innerHTML = rws.map(rw => `<label class="text-[11px] font-bold text-amber-900">RW ${rw}<input data-rw="${rw}" value="${esc(impS.dusunByRw[rw] || "")}" maxlength="60" placeholder="Nama dusun" class="imp-dk mt-0.5 w-full px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold uppercase"></label>`).join("");
+        $("imp-dusun").innerHTML = rws.map(rw => `<label class="text-[11px] font-bold text-amber-900">RW ${rw}<input data-rw="${rw}" value="${esc(impS.dusunByRw[rw] || "")}" maxlength="60" placeholder="Nama dusun" class="imp-dk mt-0.5 w-full px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold"></label>`).join("");
     }
     const dikenal = new Set(posyanduNames().map(n => IMP.pn(n))), semuaTak = [...b.posRaw.entries()].filter(([k]) => !dikenal.has(k));
     $("imp-pos-box").classList.toggle("hidden", !semuaTak.length);
@@ -4970,24 +5096,49 @@ function impTampil() {
         $("imp-pos").innerHTML = semuaTak.map(([k, v]) => `<label class="text-[11px] font-bold text-amber-900">"${esc(v.asli)}" (${v.n} baris)<select data-k="${esc(k)}" class="imp-pm mt-0.5 w-full px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold"><option value="">Lewati baris ini</option>${posyanduNames().map(n => `<option value="${esc(n)}"${impS.posMap[k] === n ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`).join("");
     }
     const R = s.ringkas, tile = (a, l, w) => `<div class="rounded-xl border ${w ? "border-amber-300 bg-amber-50" : "border-denim-100 bg-denim-50/60"} px-3 py-2"><div class="text-lg font-extrabold ${w ? "text-amber-800" : "text-denim-800"}">${a}</div><div class="text-[11px] font-bold text-slate-600">${l}</div></div>`;
-    $("imp-ringkas").innerHTML = tile(R.baris, "baris data dibaca") + tile(R.baru, "keluarga baru") + tile(R.gabung + R.lewati, `sudah ada (${R.gabung} digabung, ${R.lewati} dilewati)`) + tile(R.anggotaBaru, "anggota baru ditambahkan") + tile(R.galat, "baris dilewati (galat)", R.galat) + tile(R.peringatan, "peringatan (tetap diimpor)", R.peringatan) + tile(R.anggotaUbah, "anggota dilengkapi") + tile(b.kosong, "baris kosong diabaikan");
+    $("imp-ringkas").innerHTML = tile(R.baris, "baris data dibaca") + tile(R.baru, "keluarga baru") + tile(R.gabung + R.lewati, `sudah ada (${R.gabung} digabung, ${R.lewati} dilewati)`) + tile(R.anggotaBaru, "anggota baru ditambahkan") + tile(R.galat, "baris dilewati (galat)", R.galat) + tile(R.peringatan, "peringatan (tetap diimpor)", R.peringatan) + tile(R.anggotaUbah, "anggota dilengkapi/diperbarui") + tile(b.kosong, "baris kosong diabaikan");
     const M = []; const lst = (arr, n) => arr.slice(0, n).map(x => `<li>Baris ${x.no}${x.nama ? " · " + esc(x.nama) : ""}: ${esc(x.pesan)}</li>`).join("") + (arr.length > n ? `<li class="font-bold">…dan ${arr.length - n} lainnya (lihat laporan)</li>` : "");
     const pk = k => impS.peta[k] !== undefined, adaPos = pk("pos") || !!$("imp-posdef").value;
     const wajib = [["nokk", pk("nokk")], ["nama", pk("nama")], ["tgl", pk("tgl") || pk("ttl")], ["rw", pk("rw") || pk("rtrw")], ["rt", pk("rt") || pk("rtrw")], ["pos", adaPos]].filter(x => !x[1]).map(x => IMP.FIELDS.find(f => f.k === x[0]).label);
     impTampilBaca(b);
     if (wajib.length) M.push(`<div class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">Kolom wajib belum dipetakan: ${wajib.join(", ")}.</div>`);
+    { const kosongOpsi = [["Tempat lahir", pk("tmp") || pk("ttl")], ["Nama orang tua", pk("ortu") || pk("ayah") || pk("ibu")]].filter(x => !x[1]).map(x => x[0]);
+      if (kosongOpsi.length) M.push(`<div class="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">Kolom belum dipilih: ${kosongOpsi.join(", ")}. Datanya akan kosong. Bila berkas Anda memilikinya, pilih kolomnya di "Pemetaan kolom" di atas.</div>`); }
     if (b.nokkAngka) M.push(`<div class="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">${b.nokkAngka} No KK tersimpan sebagai angka di Excel. Excel hanya menyimpan 15 digit, sehingga digit terakhir bisa sudah menjadi 0. Ubah kolom No KK menjadi Teks di berkas sumber lalu isi ulang, bila nomor tampak keliru.</div>`);
     if (impS.b.tglBermasalah > Math.max(5, b.baris.length * 0.05)) M.push(`<div class="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">${impS.b.tglBermasalah} tanggal lahir tidak terbaca. Ubah "Urutan tanggal lahir" (lihat contoh di bagian "Terbaca sebagai") atau periksa kolom yang dipilih.</div>`);
     if (s.galat.length) M.push(`<details class="rounded-xl border border-rose-200 bg-rose-50"><summary class="px-3 py-2 text-xs font-extrabold text-rose-800 cursor-pointer">${s.galat.length} baris dilewati</summary><ul class="px-5 pb-2 text-[11px] list-disc text-rose-800">${lst(s.galat, 15)}</ul></details>`);
     if (s.peringatan.length) M.push(`<details class="rounded-xl border border-amber-200 bg-amber-50"><summary class="px-3 py-2 text-xs font-extrabold text-amber-900 cursor-pointer">${s.peringatan.length} peringatan</summary><ul class="px-5 pb-2 text-[11px] list-disc text-amber-900">${lst(s.peringatan, 15)}</ul></details>`);
     $("imp-masalah").innerHTML = M.join("");
-    const hd = ["Baris", "No KK", "Nama", "JK", "Tempat lahir", "Tgl lahir", "RW", "RT", "Posyandu"];
+    const hd = ["Baris", "No KK", "Nama", "JK", "Tempat lahir", "Tgl lahir", "Orang tua", "Dusun", "RW", "RT", "Posyandu"];
     $("imp-contoh-h").innerHTML = "<tr>" + hd.map(h => `<th class="px-2 py-1.5 font-bold">${h}</th>`).join("") + "</tr>";
-    $("imp-contoh").innerHTML = b.baris.slice(0, 10).map(o => `<tr class="border-t border-denim-100"><td class="px-2 py-1">${o.no}</td><td class="px-2 py-1">${esc(o.nokk)}</td><td class="px-2 py-1 font-bold">${esc(o.nama)}</td><td class="px-2 py-1">${o.jk}</td><td class="px-2 py-1">${esc(o.tmp)}</td><td class="px-2 py-1">${o.tgl ? esc(FMT.tgl(o.tgl)) : '<span class="text-amber-700">' + esc(o.tglAsli || "kosong") + "</span>"}</td><td class="px-2 py-1">${o.rw}</td><td class="px-2 py-1">${o.rt}</td><td class="px-2 py-1">${esc(o.posRaw)}</td></tr>`).join("");
-    const bisa = !wajib.length && !s.rwTanpaDusun.size && (R.baru + R.gabung) > 0;
-    $("imp-go").disabled = !bisa; $("imp-go").textContent = `Impor ${R.baru + R.gabung} keluarga (${R.anggotaBaru} anggota baru)`;
-    $("imp-go-info").textContent = s.rwTanpaDusun.size ? "Isi dusun untuk semua RW dulu." : bisa ? "" : "Belum ada keluarga yang bisa diimpor.";
+    $("imp-contoh").innerHTML = b.baris.slice(0, 10).map(o => `<tr class="border-t border-denim-100"><td class="px-2 py-1">${o.no}</td><td class="px-2 py-1">${esc(o.nokk)}</td><td class="px-2 py-1 font-bold">${esc(o.nama)}</td><td class="px-2 py-1">${o.jk}</td><td class="px-2 py-1">${esc(o.tmp)}</td><td class="px-2 py-1">${o.tgl ? esc(FMT.tgl(o.tgl)) : '<span class="text-amber-700">' + esc(o.tglAsli || "kosong") + "</span>"}</td><td class="px-2 py-1">${esc(o.ortu || "")}</td><td class="px-2 py-1">${esc(o.dusun || impS.dusunByRw[o.rw] || "")}</td><td class="px-2 py-1">${o.rw}</td><td class="px-2 py-1">${o.rt}</td><td class="px-2 py-1">${esc(o.posRaw)}</td></tr>`).join("");
+    impS.wajibKurang = wajib.length;
+    $("imp-gaya-ring").textContent = "(nama: " + GAYA.get().nama + ", tempat lahir: " + GAYA.get().tmp + ", orang tua: " + GAYA.get().ortu + ", dusun: " + GAYA.get().dusun + ")";
+    impTampilGabung(); impRingkasGo();
 }
+const GAYA_LABEL = { besar: "HURUF BESAR", kapital: "Huruf Kapital Awal", kecil: "huruf kecil", asli: "apa adanya" };
+function impTampilGabung() {
+    const s = impS.s, gl = s.keluarga.filter(k => k.status === "gabung" && ((k.tambah || []).length || (k.lengkapi || []).length)); impS.gl = gl;
+    $("imp-gabung-box").classList.toggle("hidden", !gl.length);
+    if (!gl.length) { $("imp-gabung").textContent = ""; return; }
+    $("imp-gabung-n").textContent = `${gl.length} keluarga akan ditambah/dilengkapi`;
+    $("imp-gabung").innerHTML = gl.slice(0, 300).map(k => {
+        const t = (k.tambah || []).map(a => esc(a.nama)).join(", "), u = (k.lengkapi || []).length;
+        return `<label class="flex items-start gap-2 rounded-lg border border-denim-100 bg-white px-2.5 py-1.5 cursor-pointer"><input type="checkbox" class="imp-gb mt-0.5 rounded" data-kk="${esc(k.nokk)}"${impS.tolak.has(k.nokk) ? "" : " checked"}><span><b>${esc(k.ada.id)}</b> · ${esc(k.ada.kk)} · RT ${esc(k.rt)}/RW ${esc(k.rw)}<br>${t ? `Tambah: <b class="text-emerald-700">${t}</b>` : ""}${t && u ? " · " : ""}${u ? `Lengkapi data ${u} anggota` : ""}</span></label>`;
+    }).join("") + (gl.length > 300 ? `<p class="font-bold text-slate-600 px-1">…dan ${gl.length - 300} keluarga lainnya ikut diproses (tidak ditampilkan).</p>` : "");
+}
+function impPilihGabung(on) { impS.tolak = new Set(); if (!on) (impS.gl || []).forEach(k => impS.tolak.add(k.nokk)); document.querySelectorAll(".imp-gb").forEach(c => { c.checked = on; }); impRingkasGo(); }
+function impRingkasGo() {
+    const s = impS.s; if (!s) return; const R = s.ringkas, gl = impS.gl || [], on = gl.filter(k => !impS.tolak.has(k.nokk));
+    const tambahOn = on.reduce((a, k) => a + (k.tambah || []).length, 0), ubahOn = on.reduce((a, k) => a + (k.lengkapi || []).length, 0);
+    const baruAng = s.keluarga.filter(k => k.status === "baru").reduce((a, k) => a + k.anggota.length, 0);
+    impS.rencana = { baru: R.baru, baruAng, gabung: on.length, tambah: tambahOn, ubah: ubahOn };
+    const bisa = !impS.wajibKurang && !s.rwTanpaDusun.size && (R.baru + on.length) > 0;
+    const bagian = []; if (R.baru) bagian.push(`${R.baru} keluarga baru`); if (on.length) bagian.push(`${tambahOn} anggota ditambah ke ${on.length} keluarga lama`);
+    $("imp-go").disabled = !bisa; $("imp-go").textContent = bisa ? "Simpan ke Karta: " + bagian.join(" + ") : "Simpan ke Karta";
+    $("imp-go-info").textContent = s.rwTanpaDusun.size ? "Isi dusun untuk semua RW dulu." : bisa ? "" : "Belum ada data yang bisa disimpan.";
+}
+function impToggleGabung(el) { if (el.checked) impS.tolak.delete(el.dataset.kk); else impS.tolak.add(el.dataset.kk); impRingkasGo(); }
 function impTampilBaca(b) {
     $("imp-rtrwurut-box").classList.toggle("hidden", impS.peta.rtrw === undefined);
     const sp = $("imp-posdef"), tanpaPos = impS.peta.pos === undefined; $("imp-posdef-box").classList.toggle("hidden", !tanpaPos);
@@ -5013,6 +5164,10 @@ function impTampilBaca(b) {
 }
 async function impMulai() {
     const s = impS.s; if (!s || $("imp-go").disabled) return;
+    { const P = impS.rencana || {}, baris = [];
+      if (P.baru) baris.push(`• ${P.baru} keluarga BARU (${P.baruAng} orang) dengan kartu dan PIN baru`);
+      if (P.gabung) baris.push(`• ${P.tambah} anggota BARU ditambahkan ke ${P.gabung} keluarga yang sudah punya kartu` + (P.ubah ? `, dan ${P.ubah} anggota dilengkapi/diperbarui` : ""));
+      if (!confirm("Simpan ke Karta?\n\n" + baris.join("\n") + "\n\nPastikan data sudah benar. Setelah disimpan Anda masih bisa menekan \"Urungkan impor ini\"." )) return; }
     if (window.GPServer && GPServer.aktif()) {   // mode server: nomor kartu baru diminta dari server lebih dulu
         if (!GPServer.sudahMasuk()) { impGalatUI("Belum tersambung ke server. Masuk ulang (butuh internet) lalu coba lagi."); return; }
         const butuh = new Map(); s.keluarga.forEach(k => { if (k.status === "baru") butuh.set(k.rw + k.rt, (butuh.get(k.rw + k.rt) || 0) + 1); });
@@ -5027,7 +5182,8 @@ async function impMulai() {
     const snap = { recs: JSON.stringify(kartaRecords.map(toStore)), seq: JSON.stringify(GPData.get("warga.seq", {}) || {}) };
     if (!$("imp-demo-box").classList.contains("hidden") && $("imp-demo").checked) kartaRecords = kartaRecords.filter(r => !impAdaDemo(r));
     const hari = isoHariIni(), maks = new Map(), sq = Object.assign({}, GPData.get("warga.seq", {}) || {}); kartaRecords.forEach(r => { const m = /^GO(\d{4})-(\d{4})$/.exec(r.id); if (m) maks.set(m[1], Math.max(maks.get(m[1]) || 0, +m[2])); });
-    const baruRec = [], pin = [], byId = new Map(kartaRecords.map(r => [r.id, r])); let penuh = 0, tambahA = 0, ubahA = 0;
+    const baruRec = [], pin = [], byId = new Map(kartaRecords.map(r => [r.id, r])); let penuh = 0, tambahA = 0, ubahA = 0, gabungN = 0;
+    const ortuDari = (urutan, getNama, getRel) => [...new Set(urutan.filter((x, i) => /^(kepala keluarga|istri|suami)$/i.test(getRel(x, i))).map(getNama))].join(" & ");
     for (const k of s.keluarga) {
         if (k.status === "baru") {
             const key = k.rw + k.rt; let n, idSrv = null;
@@ -5035,17 +5191,22 @@ async function impMulai() {
             else { n = Math.max(maks.get(key) || 0, sq[key] | 0) + 1; if (n > 9999) { penuh++; continue; } maks.set(key, n); sq[key] = n; }
             const kep = k.anggota[k.kepalaIdx], lain = k.anggota.filter((_, i) => i !== k.kepalaIdx);
             const order = [kep].concat(lain), p = newPin(), id = idSrv || ("GO" + key + "-" + String(n).padStart(4, "0"));
-            const rec = normRecord({ id, urut: n, kk: kep.nama, dusun: k.dusun, rw: k.rw, rt: k.rt, posyandu: k.pos, pin: p, pinPerluReset: false, updatedAt: hari, aidSeq: order.length,
-                members: order.map((a, i) => ({ nama: a.nama, hubungan: i === 0 ? "Kepala Keluarga" : (a.hubF || "Famili Lain"), kategori: "", kategoriManual: false, tglLahir: a.tgl, jk: a.jk, tmpLahir: a.tmp, aid: "A" + (i + 1) })) });
+            const ortuAuto = ortuDari(order, a => a.nama, (a, i) => i === 0 ? "Kepala Keluarga" : (a.hubF || ""));
+            const rec = normRecord({ id, urut: n, kk: kep.nama, dusun: k.dusun, rw: k.rw, rt: k.rt, posyandu: k.pos, pin: p, pinPerluReset: false, updatedAt: hari, ditambah: hari, aidSeq: order.length,
+                members: order.map((a, i) => ({ nama: a.nama, hubungan: i === 0 ? "Kepala Keluarga" : (a.hubF || "Famili Lain"), kategori: "", kategoriManual: false, tglLahir: a.tgl, jk: a.jk, tmpLahir: a.tmp, namaOrtu: a.ortu || (i > 0 && relBase(a.hubF) === REL_ANAK ? ortuAuto : ""), ditambah: hari, aid: "A" + (i + 1) })) });
             baruRec.push(rec); pin.push({ id, kk: rec.kk, alamat: `${rec.dusun}, RT ${rec.rt} / RW ${rec.rw}`, posyandu: rec.posyandu, pin: p }); tambahA += order.length;
         } else if (k.status === "gabung") {
-            const rec = byId.get(k.ada.id); if (!rec) continue; let seq = Math.max(rec.aidSeq | 0, ...rec.members.map(m => aidNo(m.aid)));
-            k.lengkapi.forEach(([m, a]) => { if (!m.tglLahir && a.tgl) { m.tglLahir = a.tgl; if (!m.kategoriManual) m.category = kategoriOtomatis(a.tgl); } if (!m.jk && a.jk) m.jk = a.jk; if (!m.tmpLahir && a.tmp) m.tmpLahir = a.tmp; ubahA++; });
-            k.tambah.forEach(a => { const m = normMember({ nama: a.nama, hubungan: a.hubF || "Famili Lain", kategori: "", kategoriManual: false, tglLahir: a.tgl, jk: a.jk, tmpLahir: a.tmp, aid: "A" + (++seq) }); if (m) { rec.members.push(m); tambahA++; } });
+            if (impS.tolak.has(k.nokk) || (!(k.tambah || []).length && !(k.lengkapi || []).length)) continue;
+            const rec = byId.get(k.ada.id); if (!rec) continue; gabungN++; const pb = $("imp-mode").value === "perbarui"; let seq = Math.max(rec.aidSeq | 0, ...rec.members.map(m => aidNo(m.aid)));
+            k.lengkapi.forEach(([m, a]) => { if (!m.tglLahir && a.tgl) { m.tglLahir = a.tgl; if (!m.kategoriManual) m.category = kategoriOtomatis(a.tgl); }
+                if (a.jk && (!m.jk || (pb && m.jk !== a.jk))) m.jk = a.jk; if (a.tmp && (!m.tmpLahir || (pb && m.tmpLahir !== a.tmp))) m.tmpLahir = a.tmp; if (a.ortu && (!m.namaOrtu || (pb && m.namaOrtu !== a.ortu))) m.namaOrtu = a.ortu; ubahA++; });
+            const ortuLama = ortuDari(rec.members.filter(x => !x.arsip), x => x.name, x => x.relation);
+            k.tambah.forEach(a => { const m = normMember({ nama: a.nama, hubungan: a.hubF || "Famili Lain", kategori: "", kategoriManual: false, tglLahir: a.tgl, jk: a.jk, tmpLahir: a.tmp, namaOrtu: a.ortu || (relBase(a.hubF) === REL_ANAK ? ortuLama : ""), ditambah: hari, aid: "A" + (++seq) }); if (m) { rec.members.push(m); tambahA++; } });
             rec.aidSeq = seq; rec.updatedAt = hari;
         }
     }
     if (!baruRec.length && !tambahA && !ubahA) { showToast("Tidak ada perubahan yang perlu disimpan."); return; }
+    s.ringkas.gabungDipakai = gabungN;
     kartaRecords = baruRec.concat(kartaRecords);
     { const pakai = new Set(); baruRec.forEach(r => r.members.forEach(m => pakai.add(relBase(m.relation)))); s.keluarga.forEach(k => { if (k.status === "gabung") (k.tambah || []).forEach(a => pakai.add(relBase(a.hubF))); }); let ubahR = false; pakai.forEach(n => { if (n && !RELS.includes(n)) { RELS.push(n); ubahR = true; } }); if (ubahR) refreshRels(); }
     if (!saveRecordsToStorage()) {
@@ -5053,31 +5214,44 @@ async function impMulai() {
         $("imp-s1").classList.remove("hidden"); return;
     }
     if (!(window.GPServer && GPServer.aktif())) GPData.set("warga.seq", sq);
-    impS.undo = snap; impS.pin = pin; impS.hasil = { baru: baruRec.length, gabung: s.ringkas.gabung, lewati: s.ringkas.lewati, anggota: tambahA, ubah: ubahA, galat: s.galat.length, peringatan: s.peringatan.length, penuh };
+    impS.undo = snap; impS.pin = pin; impS.hasil = { baru: baruRec.length, gabung: gabungN, lewati: s.ringkas.lewati, anggota: tambahA, ubah: ubahA, galat: s.galat.length, peringatan: s.peringatan.length, penuh };
     impS.laporan = s.galat.map(x => ["Galat", x.no, x.nokk, x.nama, x.pesan]).concat(s.peringatan.map(x => ["Peringatan", x.no, x.nokk, x.nama, x.pesan]));
-    const pf = impPref(); pf.fmt = $("imp-fmt").value; pf.pivot = $("imp-pivot").value; pf.hurufTmp = $("imp-huruf").value; pf.rtrwUrut = $("imp-rtrwurut").value; pf.jkMap = impS.jkMap || {}; pf.statusMap = Object.assign(pf.statusMap || {}, impS.statusMap || {}); pf.mode = $("imp-mode").value; pf.dusunByRw = Object.assign(pf.dusunByRw || {}, impS.dusunByRw); try { localStorage.setItem(IMP_PREF, JSON.stringify(pf)); } catch (e) {}
-    klog("warga_impor", { baru: baruRec.length, gabung: s.ringkas.gabung, lewati: s.ringkas.lewati, anggota: tambahA, galat: s.galat.length });
+    const pf = impPref(); pf.fmt = $("imp-fmt").value; pf.pivot = $("imp-pivot").value; pf.rtrwUrut = $("imp-rtrwurut").value; pf.jkMap = impS.jkMap || {}; pf.statusMap = Object.assign(pf.statusMap || {}, impS.statusMap || {}); pf.mode = $("imp-mode").value; pf.dusunByRw = Object.assign(pf.dusunByRw || {}, impS.dusunByRw); try { localStorage.setItem(IMP_PREF, JSON.stringify(pf)); } catch (e) {}
+    klog("warga_impor", { baru: baruRec.length, gabung: gabungN, lewati: s.ringkas.lewati, anggota: tambahA, galat: s.galat.length });
     const H = impS.hasil, tile = (a, l, w) => `<div class="rounded-xl border ${w ? "border-amber-300 bg-amber-50" : "border-emerald-200 bg-emerald-50"} px-3 py-2"><div class="text-lg font-extrabold ${w ? "text-amber-800" : "text-emerald-800"}">${a}</div><div class="text-[11px] font-bold text-slate-600">${l}</div></div>`;
     $("imp-hasil").innerHTML = tile(H.baru, "keluarga baru dibuat") + tile(H.gabung, "keluarga digabung") + tile(H.anggota, "anggota ditambahkan") + tile(H.galat, "baris dilewati", H.galat) + (H.penuh ? tile(H.penuh, "keluarga ditolak (urutan RW/RT penuh)", 1) : "");
     $("imp-s2").classList.add("hidden"); $("imp-s3").classList.remove("hidden"); renderDatabaseTable(); showToast(`Impor selesai: ${H.baru} keluarga baru.`);
-    if (window.GPServer && GPServer.aktif() && pin.length) impKirimPin(pin);
+    $("imp-modal").querySelector("#imp-s3").scrollIntoView({ block: "start" }); const bd = $("imp-modal").children[0].children[1]; if (bd) bd.scrollTop = 0;
+    const nl = impS.laporan.length; $("imp-lapbox").classList.toggle("hidden", !nl); $("imp-laptxt").textContent = `${nl} baris bermasalah (dilewati atau diberi peringatan). Simpan laporannya untuk diperbaiki di berkas sumber.`;
+    $("imp-pinbox").classList.toggle("hidden", !pin.length);
+    if (!pin.length) { $("imp-pinstat").textContent = "Tidak ada keluarga baru, jadi tidak ada PIN baru."; }
+    else if (window.GPServer && GPServer.aktif()) impKirimPin(pin);
+    else { impS.pin = pin; impPinUI("siap", `${pin.length} PIN siap disimpan`, "Pilih bentuk berkas lalu tekan Simpan PIN. Simpan sekarang: PIN tidak ditampilkan lagi setelah jendela ditutup.", 100); }
 }
 /* Mode server: PIN keluarga baru disimpan ke server setelah kartunya terkirim; daftar PIN baru bisa diunduh sesudahnya. */
 async function impKirimPin(daftar) {
-    impS.pin = null; impS.pinProses = true;
-    let el = $("imp-pinstat"); if (!el) { $("imp-hasil").insertAdjacentHTML("afterend", '<p id="imp-pinstat" role="status" class="text-xs font-bold text-slate-700 mt-2"></p>'); el = $("imp-pinstat"); }
-    const st = t => { el.textContent = t; };
+    impS.pin = null; impS.pinProses = true; $("imp-selesai").disabled = true;
+    impPinUI("proses", "Menyimpan PIN ke server…", "Jangan tutup atau muat ulang halaman ini. Tahap 1 dari 2: mengirim data kartu ke server.", 6);
     try {
-        st("Mengirim data kartu ke server… jangan tutup jendela ini.");
         await GPData.sync.sekarang();
-        const r = await GPServer.pinSet(daftar.map(d => ({ kk: d.id, pin: d.pin })), (a, b) => st(`Menyimpan PIN ke server… ${a} dari ${b}`));
+        impPinUI("proses", "Menyimpan PIN ke server…", "Tahap 2 dari 2: menyimpan PIN. Mohon tunggu, jangan klik berulang.", 15);
+        const r = await GPServer.pinSet(daftar.map(d => ({ kk: d.id, pin: d.pin })), (a, b) => impPinUI("proses", "Menyimpan PIN ke server…", `Tahap 2 dari 2: ${a} dari ${b} keluarga. Jangan tutup halaman ini.`, 15 + 85 * a / (b || 1)));
         const oke = new Set(r.hasil.filter(h => h.ok).map(h => h.kk)), gagal = daftar.filter(d => !oke.has(d.id));
         if (gagal.length) { let u = false; gagal.forEach(d => { const rec = kartaRecords.find(x => x.id === d.id); if (rec && !rec.pinPerluReset) { rec.pinPerluReset = true; u = true; } }); if (u) { saveRecordsToStorage(); renderDatabaseTable(); } }
         impS.pin = daftar.filter(d => oke.has(d.id)); impS.pinSimpan = false;
         klog("pin_impor_server", { berhasil: impS.pin.length, gagal: gagal.length });
-        st(`${impS.pin.length} PIN tersimpan di server` + (gagal.length ? `; ${gagal.length} gagal (ditandai "PIN belum diatur", pakai Reset PIN massal saat tersambung)` : "") + ". Unduh atau cetak PIN sekarang: tidak bisa dilihat lagi.");
-    } catch (x) { st("PIN belum bisa disimpan ke server. Gunakan Reset PIN massal saat tersambung."); }
-    finally { impS.pinProses = false; }
+        if (impS.pin.length) impPinUI(gagal.length ? "sebagian" : "siap", `${impS.pin.length} PIN tersimpan di server`, (gagal.length ? `${gagal.length} keluarga gagal (ditandai "PIN belum diatur"; pakai Reset PIN massal saat tersambung). ` : "") + "Pilih bentuk berkas lalu tekan Simpan PIN. Lakukan sekarang: PIN tidak bisa dilihat lagi.", 100);
+        else impPinUI("gagal", "PIN belum tersimpan di server", 'Semua keluarga gagal. Kartunya sudah masuk; gunakan tombol "Reset PIN massal" saat sudah tersambung.', 100);
+    } catch (x) { impPinUI("gagal", "PIN belum bisa disimpan ke server", 'Periksa internet. Kartunya sudah masuk; gunakan "Reset PIN massal" saat sudah tersambung.', 100); }
+    finally { impS.pinProses = false; $("imp-selesai").disabled = false; }
+}
+/* Tampilan proses PIN: keadaan = proses | siap | sebagian | gagal */
+function pinBar(id, persen) { const b = $(id); if (b) b.style.width = Math.max(0, Math.min(100, persen)) + "%"; }
+function impPinUI(keadaan, judul, ket, persen) {
+    const ik = { proses: '<span class="gp-spin text-denim-700"></span>', siap: '<span class="text-emerald-600">&#10003;</span>', sebagian: '<span class="text-amber-600">&#9888;</span>', gagal: '<span class="text-rose-600">&#10007;</span>' }[keadaan] || "";
+    $("imp-pinicon").innerHTML = ik; $("imp-pinjudul").textContent = judul; $("imp-pinstat").textContent = ket || ""; pinBar("imp-pinbar", persen == null ? 0 : persen);
+    $("imp-pinbar").className = "h-full transition-all duration-300 " + (keadaan === "gagal" ? "bg-rose-500" : keadaan === "sebagian" ? "bg-amber-500" : "bg-emerald-500");
+    $("imp-pinsave").disabled = !(keadaan === "siap" || keadaan === "sebagian"); $("imp-pinfmt").disabled = keadaan === "proses";
 }
 function impUrungkan() {
     if (!impS.undo || !confirm("Urungkan impor ini? Semua keluarga yang baru diimpor dihapus dan data kembali seperti sebelum impor. Perubahan lain setelah impor ikut hilang.")) return;
@@ -5093,7 +5267,7 @@ function pmBuka() {
     if (!(window.GPServer && GPServer.aktif())) return showToast("Alamat server belum diatur.");
     const A = kartaRecords.filter(r => !r.arsip);
     $("pm-n-belum").textContent = A.filter(r => r.pinPerluReset).length; $("pm-n-semua").textContent = A.length; $("pm-n-pilih").textContent = A.filter(r => cetakSel.has(r.id)).length;
-    pmStatus(""); $("pm-xlsx").classList.add("hidden"); $("pm-cetak").classList.add("hidden"); $("pm-go").disabled = false; impS.pin = null; impS.pinSimpan = false;
+    pmStatus(""); $("pm-simpanbox").classList.add("hidden"); $("pm-barbox").classList.add("hidden"); $("pm-go").disabled = false; impS.pin = null; impS.pinSimpan = false;
     $("pm-modal").classList.remove("hidden");
 }
 function pmTutup() {
@@ -5108,11 +5282,12 @@ async function pmJalan() {
     if (!daftar.length) return pmStatus("Tidak ada kartu pada cakupan ini.", true);
     if (!GPServer.sudahMasuk()) return pmStatus("Belum tersambung ke server. Masuk ulang (butuh internet).", true);
     if (mode !== "belum" && !confirm(`PIN lama ${daftar.length} keluarga akan diganti dan langsung tidak berlaku. Lanjutkan?`)) return;
-    pmS.proses = true; $("pm-go").disabled = true; $("pm-xlsx").classList.add("hidden"); $("pm-cetak").classList.add("hidden");
+    pmS.proses = true; $("pm-go").disabled = true; $("pm-simpanbox").classList.add("hidden"); $("pm-barbox").classList.remove("hidden"); pinBar("pm-bar", 4);
+        $("pm-go").innerHTML = '<span class="gp-spin"></span>Sedang menyimpan…';
     try {
         pmStatus("Mengirim data kartu ke server…"); await GPData.sync.sekarang();
         const L = daftar.map(rec => ({ rec, pin: newPin() }));
-        const r = await GPServer.pinSet(L.map(x => ({ kk: x.rec.id, pin: x.pin })), (a, b) => pmStatus(`Menyimpan PIN ke server… ${a} dari ${b}`));
+        const r = await GPServer.pinSet(L.map(x => ({ kk: x.rec.id, pin: x.pin })), (a, b) => { pmStatus(`Menyimpan PIN ke server… ${a} dari ${b}`); pinBar("pm-bar", 10 + 90 * a / (b || 1)); });
         const oke = new Set(r.hasil.filter(h => h.ok).map(h => h.kk)), gagal = L.filter(x => !oke.has(x.rec.id));
         let u = false; L.forEach(x => { const baik = oke.has(x.rec.id); if (baik && x.rec.pinPerluReset) { x.rec.pinPerluReset = false; u = true; } if (!baik && !x.rec.pinPerluReset) { x.rec.pinPerluReset = true; u = true; } });
         if (u) { saveRecordsToStorage(); renderDatabaseTable(); }
@@ -5120,36 +5295,53 @@ async function pmJalan() {
         klog("pin_massal", { berhasil: impS.pin.length, gagal: gagal.length });
         const alasan = (r.hasil.find(h => !h.ok) || {}).alasan;
         pmStatus(`${impS.pin.length} PIN tersimpan di server` + (gagal.length ? `; ${gagal.length} gagal${alasan ? " (" + alasan + ")" : ""}` : "") + ". Unduh atau cetak sekarang: PIN tidak bisa dilihat lagi.", gagal.length > 0);
-        $("pm-xlsx").classList.toggle("hidden", !impS.pin.length); $("pm-cetak").classList.toggle("hidden", !impS.pin.length);
+        pinBar("pm-bar", 100); $("pm-simpanbox").classList.toggle("hidden", !impS.pin.length);
     } catch (x) { pmStatus("Gagal: " + (x && x.message || x), true); }
-    finally { pmS.proses = false; $("pm-go").disabled = false; }
+    finally { pmS.proses = false; $("pm-go").disabled = false; $("pm-go").textContent = "Buat PIN dan simpan ke server"; }
 }
 /* ---------- Unggah data lokal ke server (sekali, dengan konfirmasi) ---------- */
 async function unggahBuka() {
     if (!(window.GPServer && GPServer.sudahMasuk())) return showToast("Belum tersambung ke server. Masuk dulu.");
     const n = kartaRecords.length, k = (GPData.get("kunjungan", []) || []).length;
-    if (!confirm(`Kirim SEMUA data yang ada di perangkat ini ke server?\n\n• ${n} kartu warga\n• ${k} catatan kunjungan\n\nPakai ini hanya untuk data sungguhan yang dibuat sebelum server ada, dan hanya dari SATU perangkat. Data contoh/uji jangan diunggah. Kartu dengan nomor yang sama di server akan ditimpa. PIN tidak ikut terkirim: sesudahnya jalankan Reset PIN massal.`)) return;
+    if (!confirm(`PEMULIHAN: kirim ulang SEMUA data di perangkat ini ke server?\n\nCatatan: data yang diimpor, ditambah, atau diubah sudah terkirim OTOMATIS. Tombol ini hanya untuk memulihkan bila server kosong/rusak.\n\n• ${n} kartu warga\n• ${k} catatan kunjungan\n\nPakai ini hanya untuk data sungguhan yang dibuat sebelum server ada, dan hanya dari SATU perangkat. Data contoh/uji jangan diunggah. Kartu dengan nomor yang sama di server akan ditimpa. PIN tidak ikut terkirim: sesudahnya jalankan Reset PIN massal.`)) return;
     showToast("Mengunggah… ini bisa memakan beberapa menit.");
     const r = await GPServer.unggahLokal(["warga", "kunjungan", "usulan"]);
     klog("unggah_lokal", { kartu: n, kunjungan: k });
     const st = r.status || {}; showToast(r.ok ? (st.tertunda ? `Sebagian masih antre (${st.tertunda}). Biarkan halaman terbuka.` : "Unggah selesai.") : (r.pesan || "Gagal mengunggah."));
 }
-function impUnduhPin() {
-    if (!impS.pin || !impS.pin.length) return showToast("Tidak ada PIN baru.");
-    const rows = [["ID Kartu", "Kepala Keluarga", "Alamat", "Posyandu", "PIN"]].concat(impS.pin.map(p => [p.id, p.kk, p.alamat, p.posyandu, p.pin]));
-    cpDownload(xlsxBuild(rows), `PIN_IMPOR_${isoHariIni()}.xlsx`); impS.pinSimpan = true; klog("pin_impor_unduh", { jumlah: impS.pin.length });
+/* Satu fungsi untuk menyimpan PIN: Excel, CSV, atau slip cetak. Tombol dikunci dan diberi tanda proses selama berjalan. */
+const pinBaris = d => [["ID Kartu", "Kepala Keluarga", "Alamat", "Posyandu", "PIN"]].concat(d.map(p => [p.id, p.kk, p.alamat, p.posyandu, p.pin]));
+function tombolSibuk(btn, teks) { if (!btn) return () => {}; const lama = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="gp-spin"></span>' + teks; return () => { btn.innerHTML = lama; btn.disabled = false; }; }
+async function pinKeluar(daftar, fmt, btn, awalan) {
+    if (!daftar || !daftar.length) return showToast("Belum ada PIN yang siap disimpan.");
+    if (btn && btn.dataset.sibuk) return; if (btn) btn.dataset.sibuk = "1";
+    const pulih = tombolSibuk(btn, fmt === "slip" ? "Menyiapkan slip…" : "Menyiapkan berkas…");
+    try {
+        await new Promise(r => setTimeout(r, 80));
+        const nama = `${awalan}_${isoHariIni()}`;
+        if (fmt === "slip") cetakSlipPin(daftar);
+        else if (fmt === "csv") cpDownload(new Blob([cpCsv(pinBaris(daftar))], { type: "text/csv;charset=utf-8" }), nama + ".csv");
+        else cpDownload(xlsxBuild(pinBaris(daftar)), nama + ".xlsx");
+        impS.pinSimpan = true; klog("pin_keluar", { format: fmt, jumlah: daftar.length });
+        showToast(fmt === "slip" ? "Jendela cetak dibuka. Pilih printer atau 'Simpan sebagai PDF'." : `Berkas ${fmt === "csv" ? "CSV" : "Excel"} berisi ${daftar.length} PIN disimpan di folder Unduhan.`);
+    } catch (e) { showToast("Gagal menyiapkan berkas: " + (e && e.message ? e.message : e)); }
+    finally { setTimeout(() => { pulih(); if (btn) delete btn.dataset.sibuk; }, 1500); }
 }
-function impUnduhLaporan() {
+const impPinSimpan = () => pinKeluar(impS.pin, $("imp-pinfmt").value, $("imp-pinsave"), "PIN_IMPOR");
+const pmSimpan = () => pinKeluar(impS.pin, $("pm-fmt").value, $("pm-simpan"), "PIN_RESET");
+async function impLaporanSimpan() {
     if (!impS.laporan || !impS.laporan.length) return showToast("Tidak ada masalah yang perlu dilaporkan.");
-    cpDownload(xlsxBuild([["Jenis", "Baris", "No KK", "Nama", "Pesan"]].concat(impS.laporan)), `LAPORAN_IMPOR_${isoHariIni()}.xlsx`);
+    const btn = $("imp-lapsave"), pulih = tombolSibuk(btn, "Menyiapkan…"), rows = [["Jenis", "Baris", "No KK", "Nama", "Pesan"]].concat(impS.laporan);
+    try { await new Promise(r => setTimeout(r, 60)); const csv = $("imp-pinfmt").value === "csv"; cpDownload(csv ? new Blob([cpCsv(rows)], { type: "text/csv;charset=utf-8" }) : xlsxBuild(rows), `LAPORAN_IMPOR_${isoHariIni()}.${csv ? "csv" : "xlsx"}`); showToast("Laporan masalah disimpan di folder Unduhan."); }
+    catch (e) { showToast("Gagal menyiapkan laporan: " + (e && e.message ? e.message : e)); }
+    finally { setTimeout(pulih, 1200); }
 }
-function impCetakPin() {
-    if (!impS.pin || !impS.pin.length) return showToast("Tidak ada PIN baru.");
+function cetakSlipPin(daftar) {
     const f = document.createElement("iframe"); f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
     const slip = p => `<div class="s"><b>PIN Akses Web Sasaran</b><div class="i">${esc(p.id)} · ${esc(p.kk)}</div><div class="a">${esc(p.alamat)}</div><div class="p">${p.pin.split("").join(" ")}</div><div class="n">Simpan PIN ini. Jangan dibagikan ke orang lain.</div></div>`;
-    f.srcdoc = `<!doctype html><meta charset="utf-8"><title>Slip PIN</title><style>@page{size:A4;margin:8mm}body{font-family:Arial,sans-serif;color:#0f172a;margin:0}.g{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.s{border:1px dashed #334155;border-radius:2mm;padding:3.5mm;height:55mm;box-sizing:border-box;break-inside:avoid;overflow:hidden}.s b{font-size:9.5pt}.i{font-size:8.5pt;font-weight:700;margin-top:1.5mm}.a{font-size:7.5pt;color:#475569}.p{font-size:20pt;font-weight:800;letter-spacing:2mm;margin:3mm 0 2mm}.n{font-size:7pt;color:#b91c1c}</style><div class="g">${impS.pin.map(slip).join("")}</div>`;
-    f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { showToast("Gagal mencetak. Gunakan daftar PIN (.xlsx)."); } setTimeout(() => f.remove(), 120000); };
-    document.body.appendChild(f); impS.pinSimpan = true; klog("pin_impor_cetak", { jumlah: impS.pin.length });
+    f.srcdoc = `<!doctype html><meta charset="utf-8"><title>Slip PIN</title><style>@page{size:A4;margin:8mm}body{font-family:Arial,sans-serif;color:#0f172a;margin:0}.g{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.s{border:1px dashed #334155;border-radius:2mm;padding:3.5mm;height:55mm;box-sizing:border-box;break-inside:avoid;overflow:hidden}.s b{font-size:9.5pt}.i{font-size:8.5pt;font-weight:700;margin-top:1.5mm}.a{font-size:8pt;color:#475569}.p{font-size:20pt;font-weight:800;letter-spacing:1mm;margin:3mm 0;font-family:monospace}.n{font-size:7.5pt;color:#be123c}</style><div class="g">${daftar.map(slip).join("")}</div>`;
+    f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { showToast("Gagal mencetak. Pilih bentuk Excel atau CSV."); } setTimeout(() => f.remove(), 120000); };
+    document.body.appendChild(f);
 }
 function impContoh() {
     cpDownload(xlsxBuild([["No KK", "Nama", "Status Keluarga", "Jenis Kelamin", "Tempat Lahir", "Tanggal Lahir", "RW", "RT", "Posyandu"],
@@ -5164,10 +5356,49 @@ document.addEventListener("DOMContentLoaded", () => {
     ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("bg-denim-100"); }));
     dz.addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) impPilihFile(f); });
     m.addEventListener("change", e => { if (e.target.id === "imp-hdr") { impHitung(); impBangunPeta(); impHitung(); } else if (e.target.matches(".imp-jm")) { impS.jkMap = impS.jkMap || {}; if (e.target.value !== "?") impS.jkMap[e.target.dataset.k] = e.target.value; impHitung(); } else if (e.target.matches(".imp-hm")) { impS.statusMap = impS.statusMap || {}; if (e.target.value !== "?") impS.statusMap[e.target.dataset.k] = e.target.value; impHitung(); } else if (e.target.matches(".imp-pk,#imp-fmt,#imp-pivot,#imp-huruf,#imp-rtrwurut,#imp-posdef,#imp-mode,#imp-kepala,.imp-pm")) impHitung(); if (e.target.id === "imp-sheet") impMuatSheet(+e.target.value).catch(x => impGalatUI(x.message)); });
+    m.addEventListener("change", e => { if (e.target.matches && e.target.matches(".imp-gb")) impToggleGabung(e.target); });
     m.addEventListener("input", e => { if (e.target.matches(".imp-dk")) { clearTimeout(window.__impT); window.__impT = setTimeout(impHitung, 250); } });
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && !m.classList.contains("hidden") && impS.pin == null) impTutup(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !m.classList.contains("hidden")) impTutup(); });
 });
 </script>
 
+<script id="gp-ui">
+/* GP-UI:BEGIN */
+/* Pembantu tampilan bersama (identik di 5 web): (1) tautan pengelola disembunyikan dari publik, (2) ikon mata di semua kolom sandi/PIN. */
+(function () {
+    'use strict';
+    if (window.__gpUi) return; window.__gpUi = true;
+    // (1) Tautan "Alamat server" dan "Penyiapan awal" hanya untuk pengelola: buka halaman dengan akhiran  #pengelola  (contoh: gopositif.github.io/admin/#pengelola)
+    const tandai = () => { try { document.documentElement.classList.toggle('gp-pengelola', /#(pengelola|pengaturan-server)/.test(location.hash)); } catch (e) {} };
+    tandai(); window.addEventListener('hashchange', tandai);
+    // (2) Ikon mata
+    const CSS = 'html:not(.gp-pengelola) .gp-adm-only{display:none!important}'
+        + '.gp-eye-wrap{position:relative}.gp-eye-btn{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;cursor:pointer;border-radius:8px;padding:0;opacity:.75;color:inherit}'
+        + '.gp-eye-btn:hover,.gp-eye-btn:focus-visible{opacity:1;background:rgba(127,127,127,.18);outline:none}.gp-eye-btn svg{width:18px;height:18px;pointer-events:none}';
+    const st = document.createElement('style'); st.textContent = CSS; (document.head || document.documentElement).appendChild(st);
+    const ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+    function pasang(inp) {
+        if (!inp || inp.dataset.gpEye || inp.type !== 'password') return;
+        const nx = inp.nextElementSibling;
+        if (nx && nx.tagName === 'BUTTON') { inp.dataset.gpEye = 'ada'; return; }        // sudah punya tombol mata sendiri
+        inp.dataset.gpEye = '1';
+        const cs = getComputedStyle(inp), blok = cs.display === 'block' || cs.width === '100%' || /w-full/.test(inp.className);
+        const w = document.createElement('span'); w.className = 'gp-eye-wrap'; w.style.display = blok ? 'block' : 'inline-block';
+        if (!blok && cs.width) w.style.width = cs.width;
+        inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+        const pr = parseFloat(cs.paddingRight) || 0; if (pr < 40) inp.style.paddingRight = '40px';
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'gp-eye-btn'; b.setAttribute('aria-label', 'Tampilkan atau sembunyikan sandi'); b.title = 'Tampilkan/sembunyikan'; b.tabIndex = 0; b.innerHTML = ON;
+        try { b.style.color = cs.color; } catch (e) {}
+        b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const lihat = inp.type === 'password'; inp.type = lihat ? 'text' : 'password'; b.innerHTML = lihat ? OFF : ON; try { inp.focus(); } catch (x) {} });
+        w.appendChild(b);
+    }
+    function pindai(akar) { try { (akar || document).querySelectorAll('input[type="password"]').forEach(pasang); } catch (e) {} }
+    let tm = null; const tunda = () => { if (tm) return; tm = setTimeout(() => { tm = null; pindai(); }, 80); };
+    function mulai() { pindai(); try { new MutationObserver(tunda).observe(document.body, { childList: true, subtree: true }); } catch (e) {} }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai); else mulai();
+})();
+/* GP-UI:END */
+</script>
 </body>
 </html>
