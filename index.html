@@ -3633,7 +3633,7 @@ function renderDatabaseTable() {
         <td class="td-act col-fit py-3 px-4 text-center whitespace-nowrap"><div class="inline-flex items-center gap-1.5">
         <button type="button" data-act="detail" data-id="${esc(r.id)}" class="px-3 py-1.5 bg-denim-700 hover:bg-denim-800 text-white font-bold text-xs rounded-xl inline-flex items-center gap-1.5 transition"><i data-lucide="eye" class="w-3.5 h-3.5"></i>Detail &amp; Cetak</button>
         <button type="button" data-act="cetak" data-id="${esc(r.id)}" class="p-1.5 text-denim-700 hover:bg-denim-100 rounded-lg transition" title="Cetak / ekspor kartu ini" aria-label="Cetak atau ekspor kartu ini"><i data-lucide="printer" class="w-4 h-4"></i></button>
-        ${r.arsip ? `<button type="button" data-act="pulih" data-id="${esc(r.id)}" class="px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 rounded-lg transition" title="Pulihkan dari arsip">Pulihkan</button>`
+        ${r.arsip ? `<button type="button" data-act="pulih" data-id="${esc(r.id)}" class="px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 rounded-lg transition" title="Pulihkan dari arsip">Pulihkan</button><button type="button" data-act="hapusperm" data-id="${esc(r.id)}" class="p-1.5 text-rose-700 hover:bg-rose-100 rounded-lg transition" title="Hapus permanen (tidak bisa dipulihkan)" aria-label="Hapus permanen"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`
                   : `<button type="button" data-act="arsip" data-id="${esc(r.id)}" class="p-1.5 text-rose-600 hover:bg-rose-100 rounded-lg transition" title="Arsipkan (riwayat tetap ada)" aria-label="Arsipkan data"><i data-lucide="archive" class="w-4 h-4"></i></button>`}</div></td></tr>`).join("");
     lucide.createIcons(); cpUpdateSel();
 }
@@ -3649,6 +3649,21 @@ function pulihRecord(id) {
     const r = kartaRecords.find(x => x.id === id); if (!r) return;
     r.arsip = false; delete r.arsipTgl; r.updatedAt = isoHariIni();
     saveRecordsToStorage(); klog("warga_pulih", { id }); renderDatabaseTable(); showToast(`Data kartu ${id} dipulihkan.`);
+}
+
+/* Hapus permanen: hanya untuk kartu yang SUDAH diarsipkan (dua langkah supaya tidak terhapus tanpa sengaja).
+   Kartu dikeluarkan dari daftar; sinkron mengirim 'del' ke server; web lain ikut menghapus saat menarik data. */
+function hapusPermanenRecord(id) {
+    const r = kartaRecords.find(x => x.id === id); if (!r) return;
+    if (!r.arsip) return showToast("Arsipkan dulu kartu ini, baru bisa dihapus permanen.");
+    if (!confirm(`HAPUS PERMANEN kartu ${id} (${r.kk})?\n\nKartu hilang dari semua web dan tidak bisa dipulihkan dengan tombol Pulihkan.\nCatatan kunjungan di Web Kader tidak ikut terhapus.\n\nLanjutkan?`)) return;
+    const t = prompt(`Ketik HAPUS (huruf besar) untuk memastikan menghapus permanen kartu ${id}:`);
+    if (String(t || "").trim() !== "HAPUS") return showToast("Dibatalkan. Kartu tidak dihapus.");
+    const sebelum = kartaRecords;
+    kartaRecords = kartaRecords.filter(x => x.id !== id);
+    if (!saveRecordsToStorage()) { kartaRecords = sebelum; return; }
+    klog("warga_hapus_permanen", { id, kk: r.kk }); if (formRecId === id) resetFormToNew();
+    renderDatabaseTable(); showToast(`Kartu ${id} dihapus permanen.`);
 }
 
 /* ---------- Antrean usulan dari Web Sasaran (GPData 'usulan') ----------
@@ -3790,7 +3805,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     initLayoutDefaults(); captureOrig(); loadCardCfg(); applyCardSize(true); initDragAndSelect(); initImgUI();
     $("database-tbody").addEventListener("click", ev => {
         const b = ev.target.closest("[data-act]"); if (!b) return;
-        if (b.dataset.act === "detail") openDetailModal(b.dataset.id); else if (b.dataset.act === "cetak") cpBuka("satu", b.dataset.id); else if (b.dataset.act === "pulih") pulihRecord(b.dataset.id); else arsipkanRecord(b.dataset.id);
+        if (b.dataset.act === "detail") openDetailModal(b.dataset.id); else if (b.dataset.act === "cetak") cpBuka("satu", b.dataset.id); else if (b.dataset.act === "pulih") pulihRecord(b.dataset.id); else if (b.dataset.act === "hapusperm") hapusPermanenRecord(b.dataset.id); else arsipkanRecord(b.dataset.id);
     });
     $("usulan-tbody").addEventListener("click", ev => {
         const b = ev.target.closest("[data-ua]"); if (!b) return;
